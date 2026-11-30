@@ -120,7 +120,7 @@
         },
         "schedule_internal": {
           "title": "Comfort periods",
-          "description": "Up to three comfort periods for weekdays (Monday to Friday) and three for the weekend. Fill in both start and end of a period, or leave both empty. A period that ends before it starts continues past midnight; a period whose start equals its end lasts 24 hours.",
+          "description": "Up to three comfort periods for weekdays (Monday to Friday) and three for the weekend. Fill in both start and end of a period, or leave both empty. A period that ends before it starts continues past midnight; a period whose start equals its end lasts 24 hours. These are the starting values: afterwards, change the periods from the zone's entities.",
           "data": {
             "weekday_1_start": "Weekdays, period 1 start",
             "weekday_1_end": "Weekdays, period 1 end",

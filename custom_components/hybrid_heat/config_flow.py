@@ -249,22 +249,12 @@ def _program_from_form(
     return program, errors
 
 
-def _program_to_form(program: Any) -> dict[str, str]:
-    """Return the form values of a stored program."""
-    values: dict[str, str] = {}
-    if not isinstance(program, Mapping):
-        return values
-    for profile in PROFILES:
-        bands = program.get(profile) or []
-        for number, band in enumerate(bands[:MAX_BANDS], start=1):
-            for edge in ("start", "end"):
-                if band.get(edge):
-                    values[_band_key(profile, number, edge)] = band[edge]
-    return values
-
-
 class ZoneSubentryFlow(ConfigSubentryFlow):
-    """Add or change a zone: entities, then its schedule."""
+    """Add or change a zone: entities, then its schedule.
+
+    The internal periods are asked only when adding: afterwards they are
+    changed from the zone's entities.
+    """
 
     def __init__(self) -> None:
         """Start with no zone data."""
@@ -285,20 +275,17 @@ class ZoneSubentryFlow(ConfigSubentryFlow):
     async def async_step_schedule_internal(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Up to three comfort bands for weekdays and for weekends."""
+        """Starting comfort bands for weekdays and weekends of a new zone."""
         errors: dict[str, str] = {}
         if user_input is not None:
             program, errors = _program_from_form(user_input)
             if not errors:
                 self._zone[CONF_PROGRAM] = program
                 return self._async_finish()
-            suggested: Mapping[str, Any] = user_input
-        else:
-            suggested = _program_to_form(self._previous_data().get(CONF_PROGRAM))
         return self.async_show_form(
             step_id="schedule_internal",
             data_schema=self.add_suggested_values_to_schema(
-                SCHEDULE_INTERNAL_SCHEMA, suggested
+                SCHEDULE_INTERNAL_SCHEMA, user_input or {}
             ),
             errors=errors,
         )
@@ -335,7 +322,10 @@ class ZoneSubentryFlow(ConfigSubentryFlow):
             if not errors:
                 self._zone = zone
                 source = zone[CONF_SCHEDULE_SOURCE]
-                if source == SCHEDULE_INTERNAL:
+                adding = self.source != SOURCE_RECONFIGURE
+                if not adding and (program := self._previous_data().get(CONF_PROGRAM)):
+                    zone[CONF_PROGRAM] = program
+                if adding and source == SCHEDULE_INTERNAL:
                     return await self.async_step_schedule_internal()
                 if source == SCHEDULE_EXTERNAL:
                     return await self.async_step_schedule_external()

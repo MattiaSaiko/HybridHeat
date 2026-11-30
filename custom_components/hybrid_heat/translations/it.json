@@ -120,7 +120,7 @@
         },
         "schedule_internal": {
           "title": "Fasce comfort",
-          "description": "Fino a tre fasce comfort per i giorni feriali (da lunedì a venerdì) e tre per il fine settimana. Compila sia l'inizio sia la fine di una fascia, oppure lasciali vuoti entrambi. Una fascia che finisce prima di iniziare prosegue oltre la mezzanotte; una fascia con inizio uguale alla fine dura 24 ore.",
+          "description": "Fino a tre fasce comfort per i giorni feriali (da lunedì a venerdì) e tre per il fine settimana. Compila sia l'inizio sia la fine di una fascia, oppure lasciali vuoti entrambi. Una fascia che finisce prima di iniziare prosegue oltre la mezzanotte; una fascia con inizio uguale alla fine dura 24 ore. Sono i valori iniziali: dopo, le fasce si cambiano dalle entità della zona.",
           "data": {
             "weekday_1_start": "Feriali, inizio fascia 1",
             "weekday_1_end": "Feriali, fine fascia 1",
