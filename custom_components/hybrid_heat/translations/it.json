@@ -260,6 +260,51 @@
       },
       "battery_soc_min_pct": {
         "name": "Livello minimo della batteria"
+      },
+      "climate_min_on_s": {
+        "name": "Tempo minimo di accensione climatizzatori"
+      },
+      "climate_min_off_s": {
+        "name": "Tempo minimo di spegnimento climatizzatori"
+      },
+      "pv_confirm_s": {
+        "name": "Ritardo di conferma del surplus"
+      },
+      "window_delay_s": {
+        "name": "Ritardo apertura finestra"
+      },
+      "window_close_delay_s": {
+        "name": "Ritardo chiusura finestra"
+      },
+      "preheat_enter_c": {
+        "name": "Soglia di ingresso nel preriscaldamento"
+      },
+      "preheat_exit_c": {
+        "name": "Soglia di uscita dal preriscaldamento"
+      },
+      "preheat_max_min": {
+        "name": "Anticipo massimo del preriscaldamento"
+      },
+      "solar_hyst_c": {
+        "name": "Isteresi solare termico"
+      },
+      "outdoor_hyst_c": {
+        "name": "Isteresi temperatura esterna"
+      },
+      "pv_hold_ratio": {
+        "name": "Surplus per restare sui climatizzatori"
+      },
+      "valve_deadband_c": {
+        "name": "Differenza minima setpoint valvole"
+      },
+      "boiler_call_margin_c": {
+        "name": "Margine di richiesta caldaia"
+      },
+      "deficit_c": {
+        "name": "Deficit per caldaia con solare"
+      },
+      "deficit_min": {
+        "name": "Durata del deficit"
       }
     },
     "sensor": {

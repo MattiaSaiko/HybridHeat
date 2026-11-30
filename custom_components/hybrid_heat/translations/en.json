@@ -260,6 +260,51 @@
       },
       "battery_soc_min_pct": {
         "name": "Minimum battery level"
+      },
+      "climate_min_on_s": {
+        "name": "Climate minimum on time"
+      },
+      "climate_min_off_s": {
+        "name": "Climate minimum off time"
+      },
+      "pv_confirm_s": {
+        "name": "Surplus confirmation delay"
+      },
+      "window_delay_s": {
+        "name": "Window open delay"
+      },
+      "window_close_delay_s": {
+        "name": "Window close delay"
+      },
+      "preheat_enter_c": {
+        "name": "Preheating entry threshold"
+      },
+      "preheat_exit_c": {
+        "name": "Preheating exit threshold"
+      },
+      "preheat_max_min": {
+        "name": "Maximum preheat lead"
+      },
+      "solar_hyst_c": {
+        "name": "Solar thermal hysteresis"
+      },
+      "outdoor_hyst_c": {
+        "name": "Outdoor temperature hysteresis"
+      },
+      "pv_hold_ratio": {
+        "name": "Surplus to stay on climates"
+      },
+      "valve_deadband_c": {
+        "name": "Valve setpoint deadband"
+      },
+      "boiler_call_margin_c": {
+        "name": "Boiler call margin"
+      },
+      "deficit_c": {
+        "name": "Deficit for boiler under solar"
+      },
+      "deficit_min": {
+        "name": "Deficit duration"
       }
     },
     "sensor": {

@@ -86,6 +86,11 @@ class Tunables:
     min_outdoor_c: float = -5.0
     outdoor_hyst_c: float = 1.0
     climate_hyst_c: float = 0.5
+    # Minimum times between two switches of a zone's climates.
+    climate_min_on_s: float = 600.0
+    climate_min_off_s: float = 300.0
+    # How long a surplus must last (or be missing) before it counts.
+    pv_confirm_s: float = 300.0
     pv_threshold_w: float = 500.0
     pv_hold_ratio: float = 0.5
     climate_nominal_w: float = 1000.0
@@ -96,6 +101,7 @@ class Tunables:
     preheat_default_min_per_c: float = 30.0
     preheat_max_min: float = 180.0
     window_delay_s: float = 120.0
+    window_close_delay_s: float = 120.0
     boiler_on_delay_s: float = 60.0
     boiler_off_delay_s: float = 180.0
     boiler_min_on_s: float = 300.0
