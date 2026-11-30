@@ -43,7 +43,7 @@ Si configura tutta dall'interfaccia di Home Assistant, senza YAML. Crei le **zon
 | Accumulo solare termico caldo | I termosifoni lavorano col sole, la caldaia resta spenta |
 | Surplus fotovoltaico | I condizionatori lavorano con il surplus |
 | Molto freddo fuori | Valvole al posto dei condizionatori |
-| Finestra aperta da più di 2 minuti | Antigelo |
+| Finestra aperta da più di 2 minuti (di default) | Antigelo |
 | Nessuno in casa (zona in Auto) | Temperatura eco |
 
 Quando sono disponibili entrambe le fonti gratuite, vince il solare termico se è abbastanza caldo per ciò che serve alla stanza.
@@ -82,7 +82,7 @@ Per una zona chiamata *Living room* (gli ID sono quelli predefiniti in inglese):
 | `sensor.living_room_phase` | `off`, `antifreeze`, `window_open`, `eco`, `preheating` o `maintenance`, con gli attributi `reason`, `actuator` e `actuator_reason` |
 | `binary_sensor.living_room_heat_request` | Acceso quando la zona chiede calore |
 
-Per tutta la casa: `switch.hybrid_heat_enabled` (spento di default) e `sensor.hybrid_heat_active_source` (`solar_thermal`, `photovoltaic` o `none`). Soglie, ritardi e le altre impostazioni sono entità `number` nella pagina del dispositivo dell'integrazione.
+Per tutta la casa: `switch.hybrid_heat_enabled` (spento di default) e `sensor.hybrid_heat_active_source` (`solar_thermal`, `photovoltaic` o `none`). Soglie, ritardi e le altre impostazioni sono entità `number` nella pagina del dispositivo dell'integrazione. Le impostazioni avanzate sono disattivate di default: attiva quelle che ti servono dalla pagina del dispositivo dell'integrazione.
 
 ## Da sapere
 

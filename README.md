@@ -45,7 +45,7 @@ Everything is set up from the Home Assistant UI, with no YAML. You create **zone
 | Solar thermal tank hot | Radiators run on the sun, the boiler stays off |
 | PV surplus | Air conditioners run on the surplus |
 | Very cold outside | Valves instead of air conditioners |
-| Window open for more than 2 minutes | Antifreeze |
+| Window open for more than 2 minutes (by default) | Antifreeze |
 | Nobody home (zone in Auto) | Eco temperature |
 
 When both free sources are available, solar thermal wins if it is hot enough for what the room needs.
@@ -84,7 +84,7 @@ For a zone called *Living room* (IDs are the English defaults):
 | `sensor.living_room_phase` | `off`, `antifreeze`, `window_open`, `eco`, `preheating` or `maintenance`, with attributes `reason`, `actuator` and `actuator_reason` |
 | `binary_sensor.living_room_heat_request` | On when the zone asks for heat |
 
-For the whole house: `switch.hybrid_heat_enabled` (off by default) and `sensor.hybrid_heat_active_source` (`solar_thermal`, `photovoltaic` or `none`). Thresholds, delays and the other settings are `number` entities in the integration's device page.
+For the whole house: `switch.hybrid_heat_enabled` (off by default) and `sensor.hybrid_heat_active_source` (`solar_thermal`, `photovoltaic` or `none`). Thresholds, delays and the other settings are `number` entities in the integration's device page. Advanced settings are disabled by default: enable the ones you need from the integration's device page.
 
 ## Good to know
 
