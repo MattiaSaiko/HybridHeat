@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .models import Actuator, Phase, Tunables, ZoneInputs
 from .sources import solar_effective
@@ -38,17 +38,29 @@ class ZoneCommands:
     devices_off: bool = False
 
 
+def pv_enough(surplus_w: float, prev: Actuator | None, tun: Tunables) -> bool:
+    """Return whether the surplus is enough, less being needed to stay on."""
+    threshold = tun.pv_threshold_w
+    if prev == Actuator.CLIMATE:
+        threshold *= tun.pv_hold_ratio
+    return surplus_w >= threshold
+
+
 def choose_actuator(
     zone: ZoneInputs,
     phase: Phase,
     src: SourceState,
     prev: Actuator | None,
     tun: Tunables,
+    pv_available: bool | None = None,
 ) -> ActuatorChoice:
     """Choose the actuator of a zone, following the rule order of spec section 5.
 
     Whenever the valves are chosen while solar thermal is effective for the
     phase, the reason is "solar_thermal", whichever rule picked the valves.
+
+    `pv_available` is the surplus confirmed over time; None reads the current
+    one.
     """
     if phase == Phase.OFF:
         return ActuatorChoice(Actuator.NONE, "zone_off")
@@ -80,10 +92,9 @@ def choose_actuator(
         return valves("outdoor_too_cold")
     if solar_ok:
         return valves("solar_thermal")
-    threshold = tun.pv_threshold_w
-    if prev == Actuator.CLIMATE:
-        threshold *= tun.pv_hold_ratio
-    if src.pv_surplus_w >= threshold:
+    if pv_available is None:
+        pv_available = pv_enough(src.pv_surplus_w, prev, tun)
+    if pv_available:
         return ActuatorChoice(Actuator.CLIMATE, "pv_surplus")
     if phase == Phase.PREHEATING:
         return ActuatorChoice(Actuator.CLIMATE, "base_preheat_climate")
@@ -148,3 +159,12 @@ def plan_commands(
         climate_setpoint = _round_half(antifreeze_c)
 
     return ZoneCommands(valve_setpoint, climate_on, climate_setpoint)
+
+
+def hold_climate(commands: ZoneCommands, on: bool, target_c: float) -> ZoneCommands:
+    """Return the commands with the climate kept `on` against the plan."""
+    if not on:
+        return replace(commands, climate_on=False)
+    return replace(
+        commands, climate_on=True, climate_setpoint_c=_round_half(target_c)
+    )

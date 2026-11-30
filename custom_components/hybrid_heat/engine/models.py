@@ -60,6 +60,10 @@ class ZoneInputs:
     valves_calling_heat: bool
     climate_power_w: float
     settings: ZoneSettings
+    # Whether any climate of the zone can be read, and whether one of those is
+    # in `heat`.
+    climate_available: bool = True
+    climate_is_on: bool = False
 
 
 @dataclass(frozen=True)

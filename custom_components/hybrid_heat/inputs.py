@@ -555,6 +555,11 @@ def _zone_inputs(
             tun.preheat_max_min,
         )
         lead = model.lead_minutes(zone_settings.comfort_c, temperature)
+    climate_states = [
+        state
+        for e in zone.climates
+        if (state := _usable_state(hass, e)) is not None
+    ]
     return ZoneInputs(
         zone_id=zone.zone_id,
         has_climate=bool(zone.climates),
@@ -569,6 +574,8 @@ def _zone_inputs(
         ),
         climate_power_w=_climate_power_w(hass, zone, tun),
         settings=zone_settings,
+        climate_available=bool(climate_states),
+        climate_is_on=any(s.state == HVACMode.HEAT for s in climate_states),
     )
 
 

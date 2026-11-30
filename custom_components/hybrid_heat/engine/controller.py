@@ -10,7 +10,9 @@ from .actuator import (
     SourceState,
     ZoneCommands,
     choose_actuator,
+    hold_climate,
     plan_commands,
+    pv_enough,
 )
 from .boiler import (
     BoilerController,
@@ -18,14 +20,24 @@ from .boiler import (
     valves_need_heat,
     zone_calls_boiler,
 )
-from .models import Actuator, HouseInputs, Phase, Tunables, ZoneInputs
+from .models import (
+    Actuator,
+    HouseInputs,
+    Phase,
+    Tunables,
+    ZoneInputs,
+    ZoneSettings,
+)
 from .phase import resolve_phase
 from .sources import active_source, pv_surplus_w, update_solar_active
 from .target import resolve_target
+from .timing import ClimateGuard, Confirm
 
 # How much later the next comfort start may move before a preheat that has
 # started is dropped (the schedule changed).
 _PREHEAT_LATCH_TOLERANCE_MIN = 5.0
+# Phases that switch the climates without waiting for the minimum times.
+_FORCED_PHASES = frozenset({Phase.OFF, Phase.ANTIFREEZE, Phase.WINDOW_OPEN})
 
 
 @dataclass(frozen=True)
@@ -53,6 +65,8 @@ class EngineResult:
     boiler_on: bool | None
     active_source: str
     next_boiler_transition: datetime | None
+    # When a climate switch held back, or a surplus being confirmed, is due.
+    next_zone_transition: datetime | None = None
 
 
 class HybridHeatEngine:
@@ -67,7 +81,11 @@ class HybridHeatEngine:
         self._solar_active = False
         self._phases: dict[str, Phase] = {}
         self._actuators: dict[str, Actuator] = {}
-        self._climate_on: dict[str, bool] = {}
+        self._guard = ClimateGuard()
+        self._surplus = Confirm()
+        # Zones whose climate state has been read from the device.
+        self._seeded: set[str] = set()
+        self._settings: dict[str, ZoneSettings] = {}
         # Zones whose preheat has started -> minutes to comfort last cycle.
         self._preheat_latch: dict[str, float] = {}
 
@@ -103,6 +121,11 @@ class HybridHeatEngine:
 
         for zone in zones:
             zid = zone.zone_id
+            self._seed_climate(zone)
+            if self._settings.get(zid, zone.settings) != zone.settings:
+                # A change made by the user acts at once.
+                self._guard.release(zid)
+            self._settings[zid] = zone.settings
             target = resolve_target(
                 zone, house, tun, preheat_latched=self._preheat_latched(zone)
             )
@@ -112,19 +135,19 @@ class HybridHeatEngine:
             else:
                 self._preheat_latch.pop(zid, None)
             phase = resolve_phase(target, zone, self._phases.get(zid), tun)
-            choice = choose_actuator(
-                zone, phase, src, self._actuators.get(zid), tun
+            prev = self._actuators.get(zid)
+            pv_available = self._surplus.update(
+                zid, pv_enough(pv, prev, tun), now, tun.pv_confirm_s
             )
-            commands = plan_commands(
-                zone,
-                target.target_c,
-                choice,
-                self._climate_on.get(zid, False),
-                tun,
+            choice = choose_actuator(zone, phase, src, prev, tun, pv_available)
+            planned = plan_commands(
+                zone, target.target_c, choice, self._guard.is_on(zid), tun
+            )
+            commands, actuator_reason = self._guard_climate(
+                zid, phase, target.target_c, choice, planned, now
             )
             self._phases[zid] = phase
             self._actuators[zid] = choice.actuator
-            self._climate_on[zid] = commands.climate_on
 
             # A climate switched on heats, also as frost protection of a
             # zone without valves.
@@ -137,7 +160,7 @@ class HybridHeatEngine:
                 phase=phase,
                 reason=target.reason,
                 actuator=choice.actuator,
-                actuator_reason=choice.reason,
+                actuator_reason=actuator_reason,
                 commands=commands,
                 heat_request=heat_request,
                 antifreeze_c=zone.settings.antifreeze_c,
@@ -166,7 +189,58 @@ class HybridHeatEngine:
             boiler_on=boiler_on,
             active_source=active_source(solar_effective_any, pv_used_any),
             next_boiler_transition=next_transition,
+            next_zone_transition=min(
+                filter(
+                    None,
+                    (
+                        self._guard.next_transition_at(now, tun),
+                        self._surplus.next_transition_at(now),
+                    ),
+                ),
+                default=None,
+            ),
         )
+
+    def _seed_climate(self, zone: ZoneInputs) -> None:
+        """Adopt the climates' real state, once they can be read.
+
+        A climate found running is taken as one this engine switched on, so
+        that the hysteresis keeps it on.
+        """
+        zid = zone.zone_id
+        if zid in self._seeded or not zone.climate_available:
+            return
+        self._seeded.add(zid)
+        self._guard.seed(zid, zone.climate_is_on)
+        if zone.climate_is_on:
+            self._phases[zid] = Phase.PREHEATING
+            self._actuators[zid] = Actuator.CLIMATE
+
+    def _guard_climate(
+        self,
+        zid: str,
+        phase: Phase,
+        target_c: float,
+        choice: ActuatorChoice,
+        planned: ZoneCommands,
+        now: datetime,
+    ) -> tuple[ZoneCommands, str]:
+        """Apply the minimum times; return the commands and their reason."""
+        seeded = zid in self._seeded
+        on = self._guard.decide(
+            zid,
+            planned.climate_on,
+            now,
+            self._tun,
+            forced=not seeded or phase in _FORCED_PHASES,
+        )
+        if not seeded:
+            # The real state is unknown: no switch to count from.
+            self._guard.release(zid)
+        if on == planned.climate_on:
+            return planned, choice.reason
+        reason = "climate_min_on" if on else "climate_min_off"
+        return hold_climate(planned, on, target_c), reason
 
     def _evaluate_disabled(
         self, house: HouseInputs, zones: list[ZoneInputs]
@@ -182,11 +256,8 @@ class HybridHeatEngine:
         for zone in zones:
             zid = zone.zone_id
             target = resolve_target(zone, house, self._tun)
+            self._forget(zid)
             self._phases[zid] = Phase.OFF
-            self._actuators.pop(zid, None)
-            self._climate_on.pop(zid, None)
-            self._preheat_latch.pop(zid, None)
-            self._deficits.forget(zid)
             results[zid] = ZoneResult(
                 target_c=target.target_c,
                 phase=Phase.OFF,
@@ -242,8 +313,15 @@ class HybridHeatEngine:
         """Drop the memory of zones that no longer appear in the input."""
         current = {z.zone_id for z in zones}
         for zid in set(self._phases) - current:
-            self._phases.pop(zid, None)
-            self._actuators.pop(zid, None)
-            self._climate_on.pop(zid, None)
-            self._preheat_latch.pop(zid, None)
-            self._deficits.forget(zid)
+            self._forget(zid)
+
+    def _forget(self, zid: str) -> None:
+        """Drop everything remembered about a zone."""
+        self._phases.pop(zid, None)
+        self._actuators.pop(zid, None)
+        self._preheat_latch.pop(zid, None)
+        self._deficits.forget(zid)
+        self._guard.forget(zid)
+        self._surplus.forget(zid)
+        self._seeded.discard(zid)
+        self._settings.pop(zid, None)

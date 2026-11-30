@@ -54,6 +54,7 @@ _LOGGER = logging.getLogger(__name__)
 
 _BOILER_TIMER = "boiler"
 _WINDOW_TIMER = "window"
+_ZONES_TIMER = "zones"
 
 
 class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
@@ -209,6 +210,7 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
             # Timers first: they must be armed whatever happens to the commands.
             self._set_timer(_BOILER_TIMER, result.next_boiler_transition)
             self._set_timer(_WINDOW_TIMER, self._window_deadline(zones, now))
+            self._set_timer(_ZONES_TIMER, result.next_zone_transition)
             was_enabled, self._was_enabled = self._was_enabled, house.enabled
             if not house.enabled:
                 # Hands off: only the switch-off itself sends commands, once.
@@ -254,8 +256,9 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
     def _set_timer(self, key: str, when: datetime | None) -> None:
         """Replace the one-shot refresh `key`; None just cancels it.
 
-        The boiler timer keeps the 60 s / 180 s delays exact; the window
-        timer applies the 2-minute window delay on time.
+        The boiler timer keeps its delays exact, the window timer applies the
+        window opening delay on time and the zones timer does the same for
+        the climate minimum times and the surplus confirmation.
         """
         if (unsub := self._timers.pop(key, None)) is not None:
             unsub()

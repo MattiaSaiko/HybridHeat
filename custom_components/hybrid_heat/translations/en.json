@@ -354,7 +354,9 @@
               "solar_thermal": "Solar thermal",
               "pv_surplus": "Photovoltaic surplus",
               "base_preheat_climate": "Preheating with the air conditioners",
-              "base_maintenance_valves": "Maintenance with the valves"
+              "base_maintenance_valves": "Maintenance with the valves",
+              "climate_min_on": "Climate minimum on time",
+              "climate_min_off": "Climate minimum off time"
             }
           }
         }
