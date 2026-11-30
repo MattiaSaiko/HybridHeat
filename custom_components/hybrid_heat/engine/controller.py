@@ -102,6 +102,10 @@ class HybridHeatEngine:
         """Set the boiler relay's real state, once it is known."""
         self._boiler.seed(is_on)
 
+    def release_zone(self, zone_id: str) -> None:
+        """Let the next climate switch of a zone ignore the minimum times."""
+        self._guard.release(zone_id)
+
     def evaluate(
         self, house: HouseInputs, zones: list[ZoneInputs], now: datetime
     ) -> EngineResult:

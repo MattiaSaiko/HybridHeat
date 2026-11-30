@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from datetime import datetime, time
 from typing import Any
 
@@ -57,6 +57,7 @@ from .const import (
     DEFAULT_ANTIFREEZE_C,
     DEFAULT_COMFORT_C,
     DEFAULT_ECO_C,
+    PROFILES,
     SCHEDULE_EXTERNAL,
     SCHEDULE_INTERNAL,
     SCHEDULE_NONE,
@@ -207,6 +208,111 @@ def watched_entity_ids(entry: ConfigEntry, zones: Iterable[ZoneConfig]) -> list[
     return list(dict.fromkeys(ids))
 
 
+# --- comfort periods -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class BandSettings:
+    """One comfort period as the user edits it; it may be incomplete."""
+
+    start: time | None = None
+    end: time | None = None
+    enabled: bool = False
+
+
+_NO_BANDS = (BandSettings(),) * MAX_BANDS
+
+
+def _check_band(profile: str, index: int) -> None:
+    if profile not in PROFILES or not 0 <= index < MAX_BANDS:
+        raise ValueError(f"Unknown comfort period: {profile} {index}")
+
+
+def _padded(bands: Iterable[BandSettings]) -> tuple[BandSettings, ...]:
+    return (*bands, *_NO_BANDS)[:MAX_BANDS]
+
+
+@dataclass(frozen=True)
+class ProgramSettings:
+    """The editable program of a zone: `MAX_BANDS` periods per profile."""
+
+    weekday: tuple[BandSettings, ...] = _NO_BANDS
+    weekend: tuple[BandSettings, ...] = _NO_BANDS
+
+    @classmethod
+    def from_program(cls, program: Program) -> ProgramSettings:
+        """Return the periods of `program`, switched on."""
+        return cls(
+            **{
+                profile: _padded(
+                    BandSettings(band.start, band.end, True)
+                    for band in getattr(program, profile)
+                )
+                for profile in PROFILES
+            }
+        )
+
+    def band(self, profile: str, index: int) -> BandSettings:
+        _check_band(profile, index)
+        return getattr(self, profile)[index]
+
+    def with_band(self, profile: str, index: int, **changes: Any) -> ProgramSettings:
+        """Return a copy with the given fields of one period changed."""
+        band = replace(self.band(profile, index), **changes)
+        bands = list(getattr(self, profile))
+        bands[index] = band
+        return replace(self, **{profile: tuple(bands)})
+
+    def program(self) -> Program:
+        """Return the periods that count: switched on, with both times."""
+        return Program(
+            **{
+                profile: tuple(
+                    Band(b.start, b.end)
+                    for b in getattr(self, profile)
+                    if b.enabled and b.start is not None and b.end is not None
+                )
+                for profile in PROFILES
+            }
+        )
+
+    def as_dict(self) -> dict[str, list[dict[str, Any]]]:
+        return {
+            profile: [
+                {
+                    "start": b.start.isoformat() if b.start else None,
+                    "end": b.end.isoformat() if b.end else None,
+                    "enabled": b.enabled,
+                }
+                for b in getattr(self, profile)
+            ]
+            for profile in PROFILES
+        }
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> ProgramSettings:
+        """Rebuild from the Store; an invalid period is left empty."""
+        profiles = {}
+        for profile in PROFILES:
+            items = raw.get(profile)
+            profiles[profile] = _padded(
+                _band_from_dict(item)
+                for item in (items if isinstance(items, list) else ())
+            )
+        return cls(**profiles)
+
+
+def _band_from_dict(raw: Any) -> BandSettings:
+    if not isinstance(raw, Mapping):
+        return BandSettings()
+    times = {}
+    for key in ("start", "end"):
+        times[key] = _parse_time(raw.get(key))
+        if times[key] is None and raw.get(key) is not None:
+            return BandSettings()
+    return BandSettings(**times, enabled=raw.get("enabled") is True)
+
+
 # --- user settings ---------------------------------------------------------
 
 
@@ -244,6 +350,13 @@ class RuntimeSettings:
     zones: dict[str, ZoneSettings] = field(default_factory=dict)
     tunables: Tunables = field(default_factory=Tunables)
     minutes_per_c: dict[str, float] = field(default_factory=dict)
+    # Zones whose periods were changed from their entities.
+    programs: dict[str, ProgramSettings] = field(default_factory=dict)
+
+    def program_for(self, zone: ZoneConfig) -> ProgramSettings:
+        """Return the zone's periods; until changed, those of its subentry."""
+        stored = self.programs.get(zone.zone_id)
+        return ProgramSettings.from_program(zone.program) if stored is None else stored
 
     def zone(self, zone_id: str) -> ZoneSettings:
         """Return the settings of a zone, defaults for a new zone."""
@@ -266,6 +379,10 @@ class RuntimeSettings:
                 f.name: getattr(self.tunables, f.name) for f in fields(Tunables)
             },
             "minutes_per_c": dict(self.minutes_per_c),
+            "programs": {
+                zone_id: program.as_dict()
+                for zone_id, program in self.programs.items()
+            },
         }
 
     @classmethod
@@ -296,11 +413,20 @@ class RuntimeSettings:
             )
             if (number := _to_float(value)) is not None
         }
+        programs_raw = raw.get("programs")
+        programs = {
+            str(zone_id): ProgramSettings.from_dict(value)
+            for zone_id, value in (
+                programs_raw.items() if isinstance(programs_raw, Mapping) else ()
+            )
+            if isinstance(value, Mapping)
+        }
         return cls(
             enabled=raw.get("enabled") is True,
             zones=zones,
             tunables=Tunables(**tunables),
             minutes_per_c=learned,
+            programs=programs,
         )
 
 
@@ -516,14 +642,15 @@ def _parse_datetime(value: Any) -> datetime | None:
 
 
 def _schedule(
-    hass: HomeAssistant, zone: ZoneConfig, now: datetime
+    hass: HomeAssistant, zone: ZoneConfig, settings: RuntimeSettings, now: datetime
 ) -> tuple[bool, float | None]:
     """Return (schedule on, minutes to the next comfort start)."""
     if zone.schedule_source == SCHEDULE_INTERNAL:
         local = dt_util.as_local(now)
+        program = settings.program_for(zone).program()
         return (
-            is_comfort_time(zone.program, local),
-            minutes_to_next_comfort(zone.program, local),
+            is_comfort_time(program, local),
+            minutes_to_next_comfort(program, local),
         )
     if zone.schedule_source != SCHEDULE_EXTERNAL:
         return False, None
@@ -547,7 +674,7 @@ def _zone_inputs(
     tun = settings.tunables
     zone_settings = settings.zone(zone.zone_id)
     temperature = _zone_temperature(hass, zone)
-    schedule_on, minutes_to_comfort = _schedule(hass, zone, now)
+    schedule_on, minutes_to_comfort = _schedule(hass, zone, settings, now)
     lead = 0.0
     if temperature is not None:
         model = PreheatModel(

@@ -101,6 +101,9 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
         self.settings.minutes_per_c = {
             k: v for k, v in self.settings.minutes_per_c.items() if k in zone_ids
         }
+        self.settings.programs = {
+            k: v for k, v in self.settings.programs.items() if k in zone_ids
+        }
         self._engine = self._new_engine()
 
     @callback
@@ -352,6 +355,22 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
         self.settings.zones[zone_id] = replace(
             self.settings.zone(zone_id), **{key: number}
         )
+        await self._async_settings_changed()
+
+    async def async_set_band(
+        self, zone_id: str, profile: str, index: int, **changes: Any
+    ) -> None:
+        """Change `start`, `end` or `enabled` of a comfort period (index 0-2)."""
+        self._check_zone(zone_id)
+        zone = next(z for z in self.zones if z.zone_id == zone_id)
+        old = self.settings.program_for(zone)
+        new = old.with_band(profile, index, **changes)
+        if new == old:
+            # Repeating a value must not cancel the climate minimum times.
+            return
+        self.settings.programs[zone_id] = new
+        if self._engine is not None:
+            self._engine.release_zone(zone_id)
         await self._async_settings_changed()
 
     async def async_set_tunable(self, key: str, value: float | bool) -> None:

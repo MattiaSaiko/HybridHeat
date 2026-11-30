@@ -57,6 +57,9 @@ CONF_SCHEDULE_SOURCE = "schedule_source"
 CONF_SCHEDULE_ENTITY = "schedule_entity"
 CONF_PROGRAM = "program"
 
+# Profiles of the internal program.
+PROFILES = ("weekday", "weekend")
+
 SCHEDULE_INTERNAL = "internal"
 SCHEDULE_EXTERNAL = "external"
 SCHEDULE_NONE = "none"

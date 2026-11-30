@@ -56,6 +56,7 @@ from .const import (
     CONF_VALVES,
     CONF_WINDOWS,
     DOMAIN,
+    PROFILES,
     SCHEDULE_EXTERNAL,
     SCHEDULE_INTERNAL,
     SCHEDULE_NONE,
@@ -64,7 +65,6 @@ from .const import (
 from .engine.schedule import MAX_BANDS
 
 ENTRY_TITLE = "Hybrid Heat"
-PROFILES = ("weekday", "weekend")
 _PLACEHOLDER_ENTITIES = "entities"
 
 
