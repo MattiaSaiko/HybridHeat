@@ -82,6 +82,8 @@ Per una zona chiamata *Living room* (gli ID sono quelli predefiniti in inglese):
 | `sensor.living_room_phase` | `off`, `antifreeze`, `window_open`, `eco`, `preheating` o `maintenance`, con gli attributi `reason`, `actuator` e `actuator_reason` |
 | `binary_sensor.living_room_heat_request` | Acceso quando la zona chiede calore |
 
+Con il programma interno, ogni zona ha anche le fasce comfort come entità `time`, più un interruttore per fascia, così le cambi dalla dashboard.
+
 Per tutta la casa: `switch.hybrid_heat_enabled` (spento di default) e `sensor.hybrid_heat_active_source` (`solar_thermal`, `photovoltaic` o `none`). Soglie, ritardi e le altre impostazioni sono entità `number` nella pagina del dispositivo dell'integrazione. Le impostazioni avanzate sono disattivate di default: attiva quelle che ti servono dalla pagina del dispositivo dell'integrazione.
 
 ## Da sapere

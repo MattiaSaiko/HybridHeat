@@ -84,6 +84,8 @@ For a zone called *Living room* (IDs are the English defaults):
 | `sensor.living_room_phase` | `off`, `antifreeze`, `window_open`, `eco`, `preheating` or `maintenance`, with attributes `reason`, `actuator` and `actuator_reason` |
 | `binary_sensor.living_room_heat_request` | On when the zone asks for heat |
 
+With the built-in schedule, each zone also has its comfort periods as `time` entities, plus a switch per period, so you can change them from a dashboard.
+
 For the whole house: `switch.hybrid_heat_enabled` (off by default) and `sensor.hybrid_heat_active_source` (`solar_thermal`, `photovoltaic` or `none`). Thresholds, delays and the other settings are `number` entities in the integration's device page. Advanced settings are disabled by default: enable the ones you need from the integration's device page.
 
 ## Good to know
