@@ -23,6 +23,7 @@ from typing import Any
 
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
+    ATTR_HVAC_MODES,
     ATTR_MAX_TEMP,
     ATTR_MIN_TEMP,
     ATTR_TARGET_TEMP_STEP,
@@ -71,7 +72,8 @@ class CommandMemory:
         # (entity, service) -> (data sent, observed state then, when).
         self._sent: dict[_CallKey, tuple[dict[str, Any], tuple[Any, ...], float]] = {}
         self._failing: set[_CallKey] = set()
-        self._valves_off_warned: set[str] = set()
+        # Valve -> the mode it was warned about.
+        self._valves_warned: dict[str, str] = {}
         self._relay_warned = False
 
     def recently_sent(self, hass: HomeAssistant, spec: ServiceCallSpec) -> bool:
@@ -114,19 +116,20 @@ class CommandMemory:
         _, service, data = spec
         self._failing.discard((str(data.get(ATTR_ENTITY_ID)), service))
 
-    def warn_valve_off(self, entity_id: str) -> None:
-        """Warn once that a valve is switched from off to heat."""
-        if entity_id in self._valves_off_warned:
+    def warn_valve_mode(self, entity_id: str, mode: str) -> None:
+        """Warn once that a valve is switched from `mode` to heat."""
+        if self._valves_warned.get(entity_id) == mode:
             return
-        self._valves_off_warned.add(entity_id)
+        self._valves_warned[entity_id] = mode
         _LOGGER.warning(
-            "Valve %s is in HVAC mode off: switching it to heat so it can "
+            "Valve %s is in HVAC mode %s: switching it to heat so it can "
             "reach its setpoint",
             entity_id,
+            mode,
         )
 
-    def valve_not_off(self, entity_id: str) -> None:
-        self._valves_off_warned.discard(entity_id)
+    def valve_mode_ok(self, entity_id: str) -> None:
+        self._valves_warned.pop(entity_id, None)
 
     def relay_unavailable(self, entity_id: str, needed: bool) -> None:
         """Warn once that the boiler relay can't be switched on while needed."""
@@ -210,6 +213,12 @@ def _set_hvac_mode(entity_id: str, mode: HVACMode) -> ServiceCallSpec:
     )
 
 
+def _offers_heat(state: State) -> bool:
+    """Return whether a valve can be set to `heat`; yes if it does not say."""
+    modes = state.attributes.get(ATTR_HVAC_MODES)
+    return modes is None or HVACMode.HEAT in modes
+
+
 def _valve_calls(
     hass: HomeAssistant,
     entity_id: str,
@@ -222,15 +231,17 @@ def _valve_calls(
     if state is None:
         return []
     calls: list[ServiceCallSpec] = []
-    if state.state == HVACMode.OFF:
-        # A valve switched off does not heat. Leave it alone at antifreeze;
-        # otherwise switch it to heat first.
-        if is_antifreeze:
-            return []
-        memory.warn_valve_off(entity_id)
+    # A valve switched off does not heat: leave it alone at antifreeze. One
+    # in auto follows its own program, whatever the setpoint.
+    if state.state == HVACMode.OFF and is_antifreeze:
+        return []
+    if state.state == HVACMode.OFF or (
+        state.state == HVACMode.AUTO and _offers_heat(state)
+    ):
+        memory.warn_valve_mode(entity_id, state.state)
         calls.append(_set_hvac_mode(entity_id, HVACMode.HEAT))
     else:
-        memory.valve_not_off(entity_id)
+        memory.valve_mode_ok(entity_id)
     setpoint = _device_setpoint(state, setpoint)
     current = _attr_float(state, ATTR_TEMPERATURE)
     if current is None or abs(current - setpoint) > deadband_c:
