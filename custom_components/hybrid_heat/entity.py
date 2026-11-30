@@ -23,7 +23,7 @@ from .const import DOMAIN, PROFILES, SCHEDULE_INTERNAL
 from .coordinator import HybridHeatCoordinator
 from .engine.controller import ZoneResult
 from .engine.schedule import MAX_BANDS
-from .inputs import BandSettings, ZoneConfig
+from .inputs import BandSettings, ZoneConfig, band_key
 
 HOUSE = "house"
 # Platform and unique id suffix of the entities of one comfort period.
@@ -81,10 +81,6 @@ def band_slots() -> Iterator[tuple[str, int]]:
             yield profile, number
 
 
-def _band_key(profile: str, number: int, suffix: str) -> str:
-    return f"{profile}_{number}_{suffix}"
-
-
 @callback
 def async_remove_band_entities(
     hass: HomeAssistant, entry: ConfigEntry, zones: Iterable[ZoneConfig]
@@ -99,7 +95,7 @@ def async_remove_band_entities(
             continue
         for profile, number in band_slots():
             for platform, suffix in _BAND_ENTITIES:
-                key = _band_key(profile, number, suffix)
+                key = band_key(profile, number, suffix)
                 unique_id = f"{entry.entry_id}_{zone.zone_id}_{key}"
                 if entity_id := registry.async_get_entity_id(
                     platform, DOMAIN, unique_id
@@ -170,7 +166,7 @@ class BandEntity(HybridHeatEntity):
         number: int,
         suffix: str,
     ) -> None:
-        super().__init__(coordinator, _band_key(profile, number, suffix), zone)
+        super().__init__(coordinator, band_key(profile, number, suffix), zone)
         self._attr_translation_placeholders = {"number": str(number)}
         self._zone = zone
         self._profile = profile

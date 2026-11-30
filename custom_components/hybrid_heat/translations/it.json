@@ -99,7 +99,7 @@
         },
         "reconfigure": {
           "title": "Modifica zona",
-          "description": "Modifica le entità e il programma orario di questa zona. Serve almeno un climatizzatore o una valvola termostatica.",
+          "description": "Modifica le entità e il programma orario di questa zona. Serve almeno un climatizzatore o una valvola termostatica. Le fasce del programma interno si cambiano dalle entità della zona.",
           "data": {
             "name": "Nome",
             "climates": "Climatizzatori",
@@ -120,20 +120,20 @@
         },
         "schedule_internal": {
           "title": "Fasce comfort",
-          "description": "Fino a tre fasce comfort per i giorni feriali (da lunedì a venerdì) e tre per il fine settimana. Compila sia l'inizio sia la fine di una fascia, oppure lasciali vuoti entrambi. Una fascia che finisce prima di iniziare prosegue oltre la mezzanotte; una fascia con inizio uguale alla fine dura 24 ore. Sono i valori iniziali: dopo, le fasce si cambiano dalle entità della zona.",
+          "description": "Fino a tre fasce comfort per i giorni feriali (da lunedì a venerdì) e tre per il weekend. Compila sia l'inizio sia la fine di una fascia, oppure lasciali vuoti entrambi. Una fascia che finisce prima di iniziare prosegue oltre la mezzanotte; una fascia con inizio uguale alla fine dura 24 ore. Sono i valori iniziali: dopo, le fasce si cambiano dalle entità della zona.",
           "data": {
             "weekday_1_start": "Feriali, inizio fascia 1",
-            "weekday_1_end": "Feriali, fine fascia 1",
+            "weekday_1_end": "Feriali, termine fascia 1",
             "weekday_2_start": "Feriali, inizio fascia 2",
-            "weekday_2_end": "Feriali, fine fascia 2",
+            "weekday_2_end": "Feriali, termine fascia 2",
             "weekday_3_start": "Feriali, inizio fascia 3",
-            "weekday_3_end": "Feriali, fine fascia 3",
-            "weekend_1_start": "Fine settimana, inizio fascia 1",
-            "weekend_1_end": "Fine settimana, fine fascia 1",
-            "weekend_2_start": "Fine settimana, inizio fascia 2",
-            "weekend_2_end": "Fine settimana, fine fascia 2",
-            "weekend_3_start": "Fine settimana, inizio fascia 3",
-            "weekend_3_end": "Fine settimana, fine fascia 3"
+            "weekday_3_end": "Feriali, termine fascia 3",
+            "weekend_1_start": "Weekend, inizio fascia 1",
+            "weekend_1_end": "Weekend, termine fascia 1",
+            "weekend_2_start": "Weekend, inizio fascia 2",
+            "weekend_2_end": "Weekend, termine fascia 2",
+            "weekend_3_start": "Weekend, inizio fascia 3",
+            "weekend_3_end": "Weekend, termine fascia 3"
           }
         },
         "schedule_external": {
@@ -392,13 +392,13 @@
         "name": "Feriali fascia {number} inizio"
       },
       "weekday_end": {
-        "name": "Feriali fascia {number} fine"
+        "name": "Feriali fascia {number} termine"
       },
       "weekend_start": {
         "name": "Weekend fascia {number} inizio"
       },
       "weekend_end": {
-        "name": "Weekend fascia {number} fine"
+        "name": "Weekend fascia {number} termine"
       }
     }
   }

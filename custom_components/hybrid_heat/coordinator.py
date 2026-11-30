@@ -41,6 +41,7 @@ from .const import (
 from .engine.controller import EngineResult, HybridHeatEngine
 from .engine.models import Mode, Phase, ZoneInputs
 from .engine.preheat import PreheatModel
+from .engine.schedule import Program, is_comfort_time, minutes_to_next_comfort
 from .inputs import (
     ZONE_VALUE_KEYS,
     RuntimeSettings,
@@ -55,6 +56,11 @@ _LOGGER = logging.getLogger(__name__)
 _BOILER_TIMER = "boiler"
 _WINDOW_TIMER = "window"
 _ZONES_TIMER = "zones"
+
+
+def _schedule_now(program: Program, now: datetime) -> tuple[bool, float | None]:
+    """Return all the engine reads from a program at `now`."""
+    return is_comfort_time(program, now), minutes_to_next_comfort(program, now)
 
 
 class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
@@ -360,16 +366,22 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
     async def async_set_band(
         self, zone_id: str, profile: str, index: int, **changes: Any
     ) -> None:
-        """Change `start`, `end` or `enabled` of a comfort period (index 0-2)."""
+        """Change `start`, `end` or `enabled` of a comfort period (index 0-2).
+
+        An edit that changes comfort now, or the next comfort start, lets the
+        climates switch at once; any other keeps their minimum times.
+        """
         self._check_zone(zone_id)
         zone = next(z for z in self.zones if z.zone_id == zone_id)
         old = self.settings.program_for(zone)
         new = old.with_band(profile, index, **changes)
         if new == old:
-            # Repeating a value must not cancel the climate minimum times.
             return
         self.settings.programs[zone_id] = new
-        if self._engine is not None:
+        now = dt_util.now()
+        if self._engine is not None and _schedule_now(
+            old.program(), now
+        ) != _schedule_now(new.program(), now):
             self._engine.release_zone(zone_id)
         await self._async_settings_changed()
 

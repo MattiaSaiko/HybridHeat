@@ -223,6 +223,11 @@ class BandSettings:
 _NO_BANDS = (BandSettings(),) * MAX_BANDS
 
 
+def band_key(profile: str, number: int, suffix: str) -> str:
+    """Return the key of one field of a period (number from 1)."""
+    return f"{profile}_{number}_{suffix}"
+
+
 def _check_band(profile: str, index: int) -> None:
     if profile not in PROFILES or not 0 <= index < MAX_BANDS:
         raise ValueError(f"Unknown comfort period: {profile} {index}")

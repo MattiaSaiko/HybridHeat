@@ -99,7 +99,7 @@
         },
         "reconfigure": {
           "title": "Edit zone",
-          "description": "Change the entities and the schedule of this zone. It needs at least one air conditioner or one thermostatic valve.",
+          "description": "Change the entities and the schedule of this zone. It needs at least one air conditioner or one thermostatic valve. Periods of the built-in schedule are changed from the zone's entities.",
           "data": {
             "name": "Name",
             "climates": "Air conditioners",
@@ -123,17 +123,17 @@
           "description": "Up to three comfort periods for weekdays (Monday to Friday) and three for the weekend. Fill in both start and end of a period, or leave both empty. A period that ends before it starts continues past midnight; a period whose start equals its end lasts 24 hours. These are the starting values: afterwards, change the periods from the zone's entities.",
           "data": {
             "weekday_1_start": "Weekdays, period 1 start",
-            "weekday_1_end": "Weekdays, period 1 end",
+            "weekday_1_end": "Weekdays, period 1 stop",
             "weekday_2_start": "Weekdays, period 2 start",
-            "weekday_2_end": "Weekdays, period 2 end",
+            "weekday_2_end": "Weekdays, period 2 stop",
             "weekday_3_start": "Weekdays, period 3 start",
-            "weekday_3_end": "Weekdays, period 3 end",
+            "weekday_3_end": "Weekdays, period 3 stop",
             "weekend_1_start": "Weekend, period 1 start",
-            "weekend_1_end": "Weekend, period 1 end",
+            "weekend_1_end": "Weekend, period 1 stop",
             "weekend_2_start": "Weekend, period 2 start",
-            "weekend_2_end": "Weekend, period 2 end",
+            "weekend_2_end": "Weekend, period 2 stop",
             "weekend_3_start": "Weekend, period 3 start",
-            "weekend_3_end": "Weekend, period 3 end"
+            "weekend_3_end": "Weekend, period 3 stop"
           }
         },
         "schedule_external": {
@@ -392,13 +392,13 @@
         "name": "Weekdays period {number} start"
       },
       "weekday_end": {
-        "name": "Weekdays period {number} end"
+        "name": "Weekdays period {number} stop"
       },
       "weekend_start": {
         "name": "Weekend period {number} start"
       },
       "weekend_end": {
-        "name": "Weekend period {number} end"
+        "name": "Weekend period {number} stop"
       }
     }
   }

@@ -63,6 +63,7 @@ from .const import (
     SUBENTRY_ZONE,
 )
 from .engine.schedule import MAX_BANDS
+from .inputs import band_key
 
 ENTRY_TITLE = "Hybrid Heat"
 _PLACEHOLDER_ENTITIES = "entities"
@@ -120,13 +121,9 @@ ZONE_SCHEMA = vol.Schema(
 )
 
 
-def _band_key(profile: str, number: int, edge: str) -> str:
-    return f"{profile}_{number}_{edge}"
-
-
 SCHEDULE_INTERNAL_SCHEMA = vol.Schema(
     {
-        vol.Optional(_band_key(profile, number, edge)): TimeSelector()
+        vol.Optional(band_key(profile, number, edge)): TimeSelector()
         for profile in PROFILES
         for number in range(1, MAX_BANDS + 1)
         for edge in ("start", "end")
@@ -236,8 +233,8 @@ def _program_from_form(
     for profile in PROFILES:
         bands: list[dict[str, str]] = []
         for number in range(1, MAX_BANDS + 1):
-            start_key = _band_key(profile, number, "start")
-            end_key = _band_key(profile, number, "end")
+            start_key = band_key(profile, number, "start")
+            end_key = band_key(profile, number, "end")
             start, end = user_input.get(start_key), user_input.get(end_key)
             if start and end:
                 bands.append({"start": start, "end": end})
