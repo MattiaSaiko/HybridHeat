@@ -148,7 +148,12 @@ class HybridHeatEngine:
             )
             choice = choose_actuator(zone, phase, src, prev, tun, pv_available)
             planned = plan_commands(
-                zone, target.target_c, choice, self._guard.is_on(zid), tun
+                zone,
+                target.target_c,
+                choice,
+                self._guard.is_on(zid),
+                tun,
+                preheating=phase == Phase.PREHEATING,
             )
             commands, actuator_reason = self._guard_climate(
                 zid, phase, target.target_c, choice, planned, now

@@ -103,9 +103,15 @@ def valves_need_heat(
     """Return whether the valves of a zone ask for heat, whatever the actuator.
 
     This covers frost protection (valves at antifreeze) and the safety net
-    of a zone heated by the climate.
+    of a zone heated by the climate. Valves that cannot be read ask only
+    for frost protection: one of them may be open.
     """
     if not zone.has_valves:
+        return False
+    setpoint = commands.valve_setpoint_c
+    if not zone.valves_available and (
+        setpoint is None or setpoint > zone.settings.antifreeze_c
+    ):
         return False
     if zone.valves_calling_heat:
         return True

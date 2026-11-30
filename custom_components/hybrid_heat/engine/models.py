@@ -64,6 +64,8 @@ class ZoneInputs:
     # in `heat`.
     climate_available: bool = True
     climate_is_on: bool = False
+    # Whether any valve of the zone can be read.
+    valves_available: bool = True
 
 
 @dataclass(frozen=True)

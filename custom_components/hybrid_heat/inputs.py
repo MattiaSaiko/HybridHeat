@@ -576,6 +576,7 @@ def _zone_inputs(
         settings=zone_settings,
         climate_available=bool(climate_states),
         climate_is_on=any(s.state == HVACMode.HEAT for s in climate_states),
+        valves_available=any(_usable_state(hass, e) for e in zone.valves),
     )
 
 

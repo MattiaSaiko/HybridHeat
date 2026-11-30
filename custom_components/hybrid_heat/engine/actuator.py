@@ -126,6 +126,7 @@ def plan_commands(
     choice: ActuatorChoice,
     climate_was_on: bool,
     tun: Tunables,
+    preheating: bool = False,
 ) -> ZoneCommands:
     """Return the valve and climate commands for a zone."""
     valve_setpoint: float | None = None
@@ -136,10 +137,12 @@ def plan_commands(
         return ZoneCommands(None, False, None, devices_off=True)
     if choice.actuator == Actuator.CLIMATE:
         if zone.has_valves:
-            # The safety net never goes below the zone's antifreeze setpoint.
-            valve_setpoint = max(
-                target_c - tun.valve_safety_offset_c, zone.settings.antifreeze_c
-            )
+            safety_net = target_c - tun.valve_safety_offset_c
+            if preheating and zone.climate_available:
+                # The climate does the climbing: the radiator stays at eco.
+                safety_net = min(zone.settings.eco_c, safety_net)
+            # Never below the zone's antifreeze setpoint.
+            valve_setpoint = max(safety_net, zone.settings.antifreeze_c)
         if zone.has_climate:
             climate_on = _climate_wanted(
                 zone.temperature_c, target_c, climate_was_on, tun
