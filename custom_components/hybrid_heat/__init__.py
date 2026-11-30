@@ -9,7 +9,7 @@ from homeassistant.exceptions import ConfigEntryError
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import HybridHeatCoordinator
-from .entity import async_register_house_device
+from .entity import async_register_house_device, async_remove_band_entities
 
 type HybridHeatConfigEntry = ConfigEntry[HybridHeatCoordinator]
 
@@ -29,6 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HybridHeatConfigEntry) -
     # Sources changed or a zone subentry added/changed/removed: start over.
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     async_register_house_device(hass, entry)
+    async_remove_band_entities(hass, entry, coordinator.zones)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

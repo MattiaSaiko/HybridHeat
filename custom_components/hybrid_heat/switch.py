@@ -1,4 +1,4 @@
-"""Switches of Hybrid Heat: the main switch and the boolean settings."""
+"""Switches of Hybrid Heat: main switch, boolean settings, comfort periods."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HybridHeatConfigEntry
 from .coordinator import HybridHeatCoordinator
-from .entity import HybridHeatEntity
+from .entity import BandEntity, HybridHeatEntity, band_slots, internal_zones
+from .inputs import ZoneConfig
 
 PARALLEL_UPDATES = 0
 
@@ -27,7 +28,7 @@ async def async_setup_entry(
     entry: HybridHeatConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the house switches."""
+    """Add the house switches and the period switches of the zones."""
     coordinator = entry.runtime_data
     async_add_entities(
         [
@@ -35,6 +36,14 @@ async def async_setup_entry(
             *(TunableSwitch(coordinator, key) for key in TUNABLE_SWITCHES),
         ]
     )
+    for zone in internal_zones(coordinator.zones):
+        async_add_entities(
+            (
+                BandSwitch(coordinator, zone, profile, number)
+                for profile, number in band_slots()
+            ),
+            config_subentry_id=zone.zone_id,
+        )
 
 
 class EnabledSwitch(HybridHeatEntity, SwitchEntity):
@@ -76,3 +85,27 @@ class TunableSwitch(HybridHeatEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.async_set_tunable(self._key, False)
         self.async_write_ha_state()
+
+
+class BandSwitch(BandEntity, SwitchEntity):
+    """Whether a comfort period counts; off keeps its times."""
+
+    def __init__(
+        self,
+        coordinator: HybridHeatCoordinator,
+        zone: ZoneConfig,
+        profile: str,
+        number: int,
+    ) -> None:
+        super().__init__(coordinator, zone, profile, number, "enabled")
+        self._attr_translation_key = f"{profile}_band"
+
+    @property
+    def is_on(self) -> bool:
+        return self.band.enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.async_set_band(enabled=True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.async_set_band(enabled=False)

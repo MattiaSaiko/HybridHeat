@@ -13,6 +13,7 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
     Platform.CLIMATE,
+    Platform.TIME,
 ]
 
 DEFAULT_COMFORT_C = 20.0

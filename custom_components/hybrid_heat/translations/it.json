@@ -184,6 +184,12 @@
       },
       "battery_surplus_enabled": {
         "name": "Conta la carica della batteria come surplus"
+      },
+      "weekday_band": {
+        "name": "Feriali fascia {number}"
+      },
+      "weekend_band": {
+        "name": "Weekend fascia {number}"
       }
     },
     "select": {
@@ -379,6 +385,20 @@
       },
       "boiler_requested": {
         "name": "Richiesta caldaia"
+      }
+    },
+    "time": {
+      "weekday_start": {
+        "name": "Feriali fascia {number} inizio"
+      },
+      "weekday_end": {
+        "name": "Feriali fascia {number} fine"
+      },
+      "weekend_start": {
+        "name": "Weekend fascia {number} inizio"
+      },
+      "weekend_end": {
+        "name": "Weekend fascia {number} fine"
       }
     }
   }
