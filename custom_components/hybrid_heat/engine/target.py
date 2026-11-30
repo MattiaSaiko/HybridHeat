@@ -21,12 +21,14 @@ def resolve_target(
     house: HouseInputs,
     tun: Tunables,
     preheat_latched: bool = False,
+    window_held: bool = False,
 ) -> TargetDecision:
     """Return the target temperature of a zone.
 
     `preheat_latched` keeps a preheat that has started until the comfort
     period begins, even once the room is warm enough for the lead to drop
-    below the minutes left.
+    below the minutes left. `window_held` keeps a window that counted open
+    until its closing delay is over.
     """
     s = zone.settings
     if not house.enabled:
@@ -37,7 +39,9 @@ def resolve_target(
         return TargetDecision(s.antifreeze_c, "mode_off", False)
     if s.mode is Mode.ANTIFREEZE:
         return TargetDecision(s.antifreeze_c, "mode_antifreeze", False)
-    if zone.window_open_s is not None and zone.window_open_s > tun.window_delay_s:
+    if window_held or (
+        zone.window_open_s is not None and zone.window_open_s > tun.window_delay_s
+    ):
         return TargetDecision(s.antifreeze_c, "window_open", False)
     if s.mode is Mode.COMFORT:
         return TargetDecision(s.comfort_c, "mode_comfort", True)

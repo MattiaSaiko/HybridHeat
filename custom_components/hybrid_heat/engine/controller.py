@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .actuator import (
     ActuatorChoice,
@@ -65,7 +65,8 @@ class EngineResult:
     boiler_on: bool | None
     active_source: str
     next_boiler_transition: datetime | None
-    # When a climate switch held back, or a surplus being confirmed, is due.
+    # When a held climate switch, a surplus being confirmed or a closed
+    # window's delay is due.
     next_zone_transition: datetime | None = None
 
 
@@ -86,6 +87,8 @@ class HybridHeatEngine:
         # Zones whose climate state has been read from the device.
         self._seeded: set[str] = set()
         self._settings: dict[str, ZoneSettings] = {}
+        # Zones whose window counted open -> closed since, None while open.
+        self._windows: dict[str, datetime | None] = {}
         # Zones whose preheat has started -> minutes to comfort last cycle.
         self._preheat_latch: dict[str, float] = {}
 
@@ -127,7 +130,11 @@ class HybridHeatEngine:
                 self._guard.release(zid)
             self._settings[zid] = zone.settings
             target = resolve_target(
-                zone, house, tun, preheat_latched=self._preheat_latched(zone)
+                zone,
+                house,
+                tun,
+                preheat_latched=self._preheat_latched(zone),
+                window_held=self._window_held(zone, now),
             )
             if target.reason == "preheat":
                 assert zone.minutes_to_next_comfort is not None
@@ -189,17 +196,41 @@ class HybridHeatEngine:
             boiler_on=boiler_on,
             active_source=active_source(solar_effective_any, pv_used_any),
             next_boiler_transition=next_transition,
-            next_zone_transition=min(
-                filter(
-                    None,
-                    (
-                        self._guard.next_transition_at(now, tun),
-                        self._surplus.next_transition_at(now),
-                    ),
-                ),
-                default=None,
-            ),
+            next_zone_transition=self._next_zone_transition(now),
         )
+
+    def _window_held(self, zone: ZoneInputs, now: datetime) -> bool:
+        """Return whether a window that counted open still counts.
+
+        It does while open and, once closed, for the closing delay. An
+        opening shorter than the opening delay never counted.
+        """
+        zid = zone.zone_id
+        if zone.window_open_s is not None:
+            # Reopened during the closing delay, or open long enough.
+            if zid in self._windows or zone.window_open_s > self._tun.window_delay_s:
+                self._windows[zid] = None
+            return zid in self._windows
+        if zid not in self._windows:
+            return False
+        closed = self._windows[zid]
+        # `min`: the clock may have gone backwards.
+        closed = now if closed is None else min(closed, now)
+        if now - closed >= timedelta(seconds=self._tun.window_close_delay_s):
+            del self._windows[zid]
+            return False
+        self._windows[zid] = closed
+        return True
+
+    def _next_zone_transition(self, now: datetime) -> datetime | None:
+        """Return the earliest future time at which a zone may change."""
+        delay = timedelta(seconds=self._tun.window_close_delay_s)
+        due = [
+            self._guard.next_transition_at(now, self._tun),
+            self._surplus.next_transition_at(now),
+            *(closed + delay for closed in self._windows.values() if closed),
+        ]
+        return min((when for when in due if when and when > now), default=None)
 
     def _seed_climate(self, zone: ZoneInputs) -> None:
         """Adopt the climates' real state, once they can be read.
@@ -325,3 +356,4 @@ class HybridHeatEngine:
         self._surplus.forget(zid)
         self._seeded.discard(zid)
         self._settings.pop(zid, None)
+        self._windows.pop(zid, None)
