@@ -106,8 +106,8 @@ def valves_need_heat(
     of a zone heated by the climate. Valves that cannot be read ask only
     for frost protection: one of them may be open.
 
-    A heating valve is ignored once the room is at its setpoint, since the
-    valve measures next to the radiator.
+    Above antifreeze, a heating valve is ignored once every sensor of the
+    zone is at the setpoint, since the valve measures next to the radiator.
     """
     if not zone.has_valves:
         return False
@@ -116,15 +116,20 @@ def valves_need_heat(
         setpoint is None or setpoint > zone.settings.antifreeze_c
     ):
         return False
-    temperature = zone.temperature_c
-    if temperature is not None and setpoint is not None and temperature >= setpoint:
+    lowest = zone.lowest_sensor_c
+    if (
+        setpoint is not None
+        and setpoint > zone.settings.antifreeze_c
+        and lowest is not None
+        and lowest >= setpoint
+    ):
         return False
     if zone.valves_calling_heat:
         return True
     return (
-        temperature is not None
+        zone.temperature_c is not None
         and setpoint is not None
-        and temperature < setpoint - tun.boiler_call_margin_c
+        and zone.temperature_c < setpoint - tun.boiler_call_margin_c
     )
 
 

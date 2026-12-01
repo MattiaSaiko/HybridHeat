@@ -66,6 +66,9 @@ class ZoneInputs:
     climate_is_on: bool = False
     # Whether any valve of the zone can be read.
     valves_available: bool = True
+    # Lowest reading of the zone's own temperature sensors; None when it has
+    # none or one of them can't be read.
+    lowest_sensor_c: float | None = None
 
 
 @dataclass(frozen=True)

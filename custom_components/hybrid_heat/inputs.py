@@ -596,6 +596,14 @@ def _zone_temperature(hass: HomeAssistant, zone: ZoneConfig) -> float | None:
     )
 
 
+def _lowest_sensor(hass: HomeAssistant, zone: ZoneConfig) -> float | None:
+    """Lowest zone sensor; None without sensors or if one can't be read."""
+    readings = [_float_state(hass, e) for e in zone.temperature_sensors]
+    if not readings or None in readings:
+        return None
+    return min(readings)
+
+
 def _window_open_s(
     hass: HomeAssistant, windows: tuple[str, ...], now: datetime
 ) -> float | None:
@@ -709,6 +717,7 @@ def _zone_inputs(
         climate_available=bool(climate_states),
         climate_is_on=any(s.state == HVACMode.HEAT for s in climate_states),
         valves_available=any(_usable_state(hass, e) for e in zone.valves),
+        lowest_sensor_c=_lowest_sensor(hass, zone),
     )
 
 
