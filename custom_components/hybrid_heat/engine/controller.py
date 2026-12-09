@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from .actuator import (
@@ -23,6 +23,7 @@ from .boiler import (
 from .models import (
     Actuator,
     HouseInputs,
+    Mode,
     Phase,
     Tunables,
     ZoneInputs,
@@ -91,6 +92,11 @@ class HybridHeatEngine:
         self._windows: dict[str, datetime | None] = {}
         # Zones whose preheat has started -> minutes to comfort last cycle.
         self._preheat_latch: dict[str, float] = {}
+        # Zones whose climate the user switched on by hand outside the
+        # schedule: it is left alone until the zone leaves that situation.
+        self._manual: set[str] = set()
+        # The last reading of `climate_is_on` of each zone.
+        self._climate_seen: dict[str, bool] = {}
 
     def set_tunables(self, tun: Tunables) -> None:
         """Use new tunables from the next evaluation on, keeping all memory."""
@@ -128,7 +134,7 @@ class HybridHeatEngine:
 
         for zone in zones:
             zid = zone.zone_id
-            self._seed_climate(zone)
+            seeded_now = self._seed_climate(zone)
             if self._settings.get(zid, zone.settings) != zone.settings:
                 # A change made by the user acts at once.
                 self._guard.release(zid)
@@ -145,6 +151,7 @@ class HybridHeatEngine:
                 self._preheat_latch[zid] = zone.minutes_to_next_comfort
             else:
                 self._preheat_latch.pop(zid, None)
+            manual = self._update_manual(zone, target.reason, seeded_now)
             phase = resolve_phase(target, zone, self._phases.get(zid), tun)
             prev = self._actuators.get(zid)
             pv_available = self._surplus.update(
@@ -159,9 +166,18 @@ class HybridHeatEngine:
                 tun,
                 preheating=phase == Phase.PREHEATING,
             )
-            commands, actuator_reason = self._guard_climate(
-                zid, phase, target.target_c, choice, planned, now
-            )
+            if manual:
+                commands = replace(
+                    planned,
+                    climate_on=False,
+                    climate_setpoint_c=None,
+                    climate_free=True,
+                )
+                actuator_reason = "manual_climate"
+            else:
+                commands, actuator_reason = self._guard_climate(
+                    zid, phase, target.target_c, choice, planned, now
+                )
             self._phases[zid] = phase
             self._actuators[zid] = choice.actuator
 
@@ -241,20 +257,59 @@ class HybridHeatEngine:
         ]
         return min((when for when in due if when and when > now), default=None)
 
-    def _seed_climate(self, zone: ZoneInputs) -> None:
+    def _seed_climate(self, zone: ZoneInputs) -> bool:
         """Adopt the climates' real state, once they can be read.
 
         A climate found running is taken as one this engine switched on, so
-        that the hysteresis keeps it on.
+        that the hysteresis keeps it on. Return whether it seeded now.
         """
         zid = zone.zone_id
         if zid in self._seeded or not zone.climate_available:
-            return
+            return False
         self._seeded.add(zid)
-        self._guard.seed(zid, zone.climate_is_on)
-        if zone.climate_is_on:
+        self._adopt_running(zid, zone.climate_is_on)
+        return True
+
+    def _adopt_running(self, zid: str, on: bool) -> None:
+        """Take the real state of the climates as the engine's own."""
+        self._guard.seed(zid, on)
+        if on:
             self._phases[zid] = Phase.PREHEATING
             self._actuators[zid] = Actuator.CLIMATE
+
+    def _update_manual(
+        self, zone: ZoneInputs, reason: str, seeded_now: bool
+    ) -> bool:
+        """Return whether the zone's climate is in the user's hands.
+
+        Outside the schedule (Auto, `default_eco`) a climate that turns on
+        while the engine holds it off was switched on by hand; so is one
+        found running when the engine starts. It is then left alone until
+        the zone leaves that situation, when the engine adopts what it finds.
+        A rising edge is needed: a climate still reading `heat` after the
+        engine switched it off is not the user's.
+        """
+        zid = zone.zone_id
+        on = zone.climate_is_on
+        seen = self._climate_seen.get(zid)
+        self._climate_seen[zid] = on
+        eligible = (
+            zone.settings.mode is Mode.AUTO
+            and reason == "default_eco"
+            and zone.has_climate
+            and zone.climate_available
+        )
+        if eligible and on:
+            if zid in self._manual:
+                return True
+            if seeded_now or (seen is False and not self._guard.is_on(zid)):
+                self._manual.add(zid)
+                return True
+            return False
+        if zid in self._manual:
+            self._manual.discard(zid)
+            self._adopt_running(zid, on)
+        return False
 
     def _guard_climate(
         self,
@@ -364,5 +419,7 @@ class HybridHeatEngine:
         self._guard.forget(zid)
         self._surplus.forget(zid)
         self._seeded.discard(zid)
+        self._manual.discard(zid)
+        self._climate_seen.pop(zid, None)
         self._settings.pop(zid, None)
         self._windows.pop(zid, None)
