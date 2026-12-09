@@ -121,7 +121,12 @@ class HybridHeatEngine:
         if not house.enabled:
             return self._evaluate_disabled(house, zones)
 
-        pv = pv_surplus_w(house.grid_export_w, sum(z.climate_power_w for z in zones))
+        # A climate in the user's hands draws power the engine does not
+        # control: it is not photovoltaic surplus put to use.
+        pv = pv_surplus_w(
+            house.grid_export_w,
+            sum(z.climate_power_w for z in zones if z.zone_id not in self._manual),
+        )
         self._solar_active = update_solar_active(
             self._solar_active, house.solar_c, tun
         )
@@ -166,6 +171,11 @@ class HybridHeatEngine:
                 tun,
                 preheating=phase == Phase.PREHEATING,
             )
+            if manual and seeded_now and planned.climate_on:
+                # Found running at start, and the engine would run it itself
+                # (surplus, cold climate-only zone): it is the engine's.
+                self._manual.discard(zid)
+                manual = False
             if manual:
                 commands = replace(
                     planned,
