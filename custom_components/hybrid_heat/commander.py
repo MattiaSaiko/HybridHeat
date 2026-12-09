@@ -313,8 +313,9 @@ def _zone_calls(
             calls += _valve_calls(
                 hass, entity_id, setpoint, deadband_c, is_antifreeze, memory
             )
-    for entity_id in zone.climates:
-        calls += _climate_calls(hass, entity_id, commands)
+    if not commands.climate_free:
+        for entity_id in zone.climates:
+            calls += _climate_calls(hass, entity_id, commands)
     return calls
 
 

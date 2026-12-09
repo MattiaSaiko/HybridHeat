@@ -36,6 +36,8 @@ class ZoneCommands:
     climate_setpoint_c: float | None
     # The zone is off: switch its valves and climates off, and keep them off.
     devices_off: bool = False
+    # The zone's climates are in the user's hands: send them nothing.
+    climate_free: bool = False
 
 
 def pv_enough(surplus_w: float, prev: Actuator | None, tun: Tunables) -> bool:
