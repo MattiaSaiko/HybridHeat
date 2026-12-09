@@ -362,7 +362,8 @@
               "base_preheat_climate": "Preriscaldamento con i climatizzatori",
               "base_maintenance_valves": "Mantenimento con le valvole",
               "climate_min_on": "Tempo minimo di accensione del climatizzatore",
-              "climate_min_off": "Tempo minimo di spegnimento del climatizzatore"
+              "climate_min_off": "Tempo minimo di spegnimento del climatizzatore",
+              "manual_climate": "Climatizzatore acceso a mano"
             }
           }
         }

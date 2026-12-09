@@ -93,6 +93,7 @@ For the whole house: `switch.hybrid_heat_enabled` (off by default) and `sensor.h
 - **Disabled means hands off.** With **Enabled** off, Hybrid Heat sends no commands at all, not even antifreeze, so you control your devices yourself. When you switch it off, it turns your valves, heating air conditioners and boiler off once. For frost protection, keep **Enabled** on and set the zone to **Antifreeze**.
 - **Boiler.** If you give Hybrid Heat a boiler switch, let it be the only thing that controls it. While enabled, it also switches the boiler on to protect zones in Antifreeze (or with an open window) from frost.
 - **Removing it.** Your devices stay exactly as they are.
+- **Manual air conditioner.** Outside the comfort periods you can switch an air conditioner on by hand: Hybrid Heat leaves it alone until the next preheat or comfort period, then takes over again. If you leave home, it switches it off.
 - **Heating only.** Air conditioners that are cooling, or in any other mode, are never touched. Temperatures are in °C, and there is one instance per Home Assistant.
 - **Sensors can fail.** If a sensor is unavailable, Hybrid Heat keeps working with what it has.
 

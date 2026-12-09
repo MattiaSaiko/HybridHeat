@@ -91,6 +91,7 @@ Per tutta la casa: `switch.hybrid_heat_enabled` (spento di default) e `sensor.hy
 - **Disabilitato significa mani libere.** Con **Abilitato** spento, Hybrid Heat non invia nessun comando, nemmeno l'antigelo, quindi comandi tu i tuoi dispositivi. Quando lo spegni, porta su off una volta sola valvole, condizionatori in riscaldamento e caldaia. Per la protezione dal gelo tieni **Abilitato** acceso e metti la zona in **Antigelo**.
 - **Caldaia.** Se dai a Hybrid Heat un interruttore per la caldaia, fai in modo che sia l'unico a comandarla. Da abilitato la accende anche per proteggere dal gelo le zone in Antigelo (o con la finestra aperta).
 - **Rimozione.** I dispositivi restano esattamente come sono.
+- **Condizionatore a mano.** Fuori dalle fasce comfort puoi accendere un condizionatore a mano: Hybrid Heat lo lascia stare fino al prossimo preriscaldamento o alla prossima fascia comfort, poi riprende il controllo. Se esci di casa, lo spegne.
 - **Solo riscaldamento.** I condizionatori che raffrescano, o che sono in un'altra modalità, non vengono mai toccati. Le temperature sono in °C e c'è un'istanza per Home Assistant.
 - **Sensori non disponibili.** Se un sensore non risponde, Hybrid Heat continua a funzionare con ciò che ha.
 
