@@ -40,7 +40,6 @@ class BoilerController:
         """Return the commanded boiler state after delays and minimum times."""
         self._clamp(now)
         if demand == self._on:
-            # The demand agrees with the current state: nothing is pending.
             self._pending_since = None
             return self._on
         if self._pending_since is None:

@@ -34,10 +34,7 @@ from .sources import active_source, pv_surplus_w, update_solar_active
 from .target import resolve_target
 from .timing import ClimateGuard, Confirm
 
-# How much later the next comfort start may move before a preheat that has
-# started is dropped (the schedule changed).
 _PREHEAT_LATCH_TOLERANCE_MIN = 5.0
-# Phases that switch the climates without waiting for the minimum times.
 _FORCED_PHASES = frozenset({Phase.OFF, Phase.ANTIFREEZE, Phase.WINDOW_OPEN})
 
 
@@ -52,7 +49,6 @@ class ZoneResult:
     actuator_reason: str
     commands: ZoneCommands
     heat_request: bool
-    # The zone's antifreeze setpoint: a valve switched off is left alone there.
     antifreeze_c: float | None = None
     temperature_c: float | None = None
     is_comfort: bool = False
@@ -66,8 +62,6 @@ class EngineResult:
     boiler_on: bool | None
     active_source: str
     next_boiler_transition: datetime | None
-    # When a held climate switch, a surplus being confirmed or a closed
-    # window's delay is due.
     next_zone_transition: datetime | None = None
 
 
@@ -85,17 +79,11 @@ class HybridHeatEngine:
         self._actuators: dict[str, Actuator] = {}
         self._guard = ClimateGuard()
         self._surplus = Confirm()
-        # Zones whose climate state has been read from the device.
         self._seeded: set[str] = set()
         self._settings: dict[str, ZoneSettings] = {}
-        # Zones whose window counted open -> closed since, None while open.
         self._windows: dict[str, datetime | None] = {}
-        # Zones whose preheat has started -> minutes to comfort last cycle.
         self._preheat_latch: dict[str, float] = {}
-        # Zones whose climate the user switched on by hand outside the
-        # schedule: it is left alone until the zone leaves that situation.
         self._manual: set[str] = set()
-        # The last reading of `climate_is_on` of each zone.
         self._climate_seen: dict[str, bool] = {}
 
     def set_tunables(self, tun: Tunables) -> None:
@@ -121,8 +109,6 @@ class HybridHeatEngine:
         if not house.enabled:
             return self._evaluate_disabled(house, zones)
 
-        # A climate in the user's hands draws power the engine does not
-        # control: it is not photovoltaic surplus put to use.
         pv = pv_surplus_w(
             house.grid_export_w,
             sum(z.climate_power_w for z in zones if z.zone_id not in self._manual),
@@ -141,7 +127,6 @@ class HybridHeatEngine:
             zid = zone.zone_id
             seeded_now = self._seed_climate(zone)
             if self._settings.get(zid, zone.settings) != zone.settings:
-                # A change made by the user acts at once.
                 self._guard.release(zid)
             self._settings[zid] = zone.settings
             target = resolve_target(
@@ -172,8 +157,6 @@ class HybridHeatEngine:
                 preheating=phase == Phase.PREHEATING,
             )
             if manual and seeded_now and planned.climate_on:
-                # Found running at start, and the engine would run it itself
-                # (surplus, cold climate-only zone): it is the engine's.
                 self._manual.discard(zid)
                 manual = False
             if manual:
@@ -191,8 +174,6 @@ class HybridHeatEngine:
             self._phases[zid] = phase
             self._actuators[zid] = choice.actuator
 
-            # A climate switched on heats, also as frost protection of a
-            # zone without valves.
             heat_request = (
                 not commands.devices_off
                 and (valves_need_heat(zone, commands, tun) or commands.climate_on)
@@ -242,14 +223,12 @@ class HybridHeatEngine:
         """
         zid = zone.zone_id
         if zone.window_open_s is not None:
-            # Reopened during the closing delay, or open long enough.
             if zid in self._windows or zone.window_open_s > self._tun.window_delay_s:
                 self._windows[zid] = None
             return zid in self._windows
         if zid not in self._windows:
             return False
         closed = self._windows[zid]
-        # `min`: the clock may have gone backwards.
         closed = now if closed is None else min(closed, now)
         if now - closed >= timedelta(seconds=self._tun.window_close_delay_s):
             del self._windows[zid]
@@ -340,7 +319,6 @@ class HybridHeatEngine:
             forced=not seeded or phase in _FORCED_PHASES,
         )
         if not seeded:
-            # The real state is unknown: no switch to count from.
             self._guard.release(zid)
         if on == planned.climate_on:
             return planned, choice.reason

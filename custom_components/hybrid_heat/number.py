@@ -93,18 +93,15 @@ def _power(key: str, low: float, high: float) -> NumberEntityDescription:
     )
 
 
-# Entity key -> ZoneSettings field.
 ZONE_NUMBERS: dict[str, NumberEntityDescription] = {
     "comfort_c": _temperature("comfort", 5, 30),
     "eco_c": _temperature("eco", 5, 30),
     "antifreeze_c": _temperature("antifreeze", 3, 15),
 }
 
-# The key is the Tunables field.
 TUNABLE_NUMBERS: tuple[NumberEntityDescription, ...] = (
     _temperature("solar_on_c", 20, 90),
     _temperature("solar_high_c", 20, 95),
-    # Not 0: without a grid sensor every zone would go to its climates.
     _power("pv_threshold_w", 50, 10000),
     _temperature("min_outdoor_c", -25, 15),
     _difference("climate_hyst_c", 0.1, 3, 0.1),
@@ -121,7 +118,6 @@ TUNABLE_NUMBERS: tuple[NumberEntityDescription, ...] = (
     _delay("boiler_off_delay_s", 1800),
     _delay("boiler_min_on_s", 3600),
     _delay("boiler_min_off_s", 3600),
-    # A threshold, not a battery: no device class.
     NumberEntityDescription(
         key="battery_soc_min_pct",
         native_unit_of_measurement=PERCENTAGE,
@@ -135,12 +131,10 @@ TUNABLE_NUMBERS: tuple[NumberEntityDescription, ...] = (
     _delay("window_delay_s", 1800),
     _delay("window_close_delay_s", 1800),
     _difference("preheat_enter_c", 0.3, 5, 0.1),
-    # Advanced settings: disabled until the user enables them.
     _difference("preheat_exit_c", 0, 3, 0.1, enabled=False),
     _minutes("preheat_max_min", 0, 480, 10, enabled=False),
     _difference("solar_hyst_c", 0.5, 10, 0.5, enabled=False),
     _difference("outdoor_hyst_c", 0.1, 5, 0.1, enabled=False),
-    # Stored as a ratio, shown as a percentage (see _DISPLAY_SCALE).
     NumberEntityDescription(
         key="pv_hold_ratio",
         native_unit_of_measurement=PERCENTAGE,
@@ -155,7 +149,6 @@ TUNABLE_NUMBERS: tuple[NumberEntityDescription, ...] = (
     _minutes("deficit_min", 5, 240, 5, enabled=False),
 )
 
-# Tunable -> factor between the stored value and the one shown.
 _DISPLAY_SCALE = {"pv_hold_ratio": 100.0}
 
 
@@ -197,7 +190,6 @@ class TunableNumber(HybridHeatEntity, NumberEntity):
     def native_value(self) -> float:
         key = self.entity_description.key
         value = getattr(self.coordinator.settings.tunables, key)
-        # Rounded: 0.55 * 100 is 55.00000000000001.
         return round(value * _DISPLAY_SCALE.get(key, 1.0), 6)
 
     async def async_set_native_value(self, value: float) -> None:

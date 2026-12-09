@@ -60,14 +60,9 @@ class ZoneInputs:
     valves_calling_heat: bool
     climate_power_w: float
     settings: ZoneSettings
-    # Whether any climate of the zone can be read, and whether one of those is
-    # in `heat`.
     climate_available: bool = True
     climate_is_on: bool = False
-    # Whether any valve of the zone can be read.
     valves_available: bool = True
-    # Lowest reading of the zone's own temperature sensors; None when it has
-    # none or one of them can't be read.
     lowest_sensor_c: float | None = None
 
 
@@ -79,8 +74,6 @@ class HouseInputs:
     anyone_home: bool | None
     outdoor_c: float | None
     solar_c: float | None
-    # Net power available for heating before the climates' own consumption:
-    # grid export minus import, plus the battery charging power when it counts.
     grid_export_w: float | None
     boiler_configured: bool
 
@@ -95,10 +88,8 @@ class Tunables:
     min_outdoor_c: float = -5.0
     outdoor_hyst_c: float = 1.0
     climate_hyst_c: float = 0.5
-    # Minimum times between two switches of a zone's climates.
     climate_min_on_s: float = 600.0
     climate_min_off_s: float = 300.0
-    # How long a surplus must last (or be missing) before it counts.
     pv_confirm_s: float = 300.0
     pv_threshold_w: float = 500.0
     pv_hold_ratio: float = 0.5
@@ -119,6 +110,5 @@ class Tunables:
     deficit_c: float = 1.0
     deficit_min: float = 30.0
     solar_never_boiler: bool = False
-    # Read by the Home Assistant layer only, when it builds `grid_export_w`.
     battery_surplus_enabled: bool = True
     battery_soc_min_pct: float = 0.0

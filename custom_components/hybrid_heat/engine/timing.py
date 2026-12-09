@@ -17,7 +17,6 @@ class ClimateGuard:
     def __init__(self) -> None:
         self._on: dict[str, bool] = {}
         self._switched: dict[str, datetime] = {}
-        # Zones whose wanted state is being held back.
         self._pending: set[str] = set()
 
     def seed(self, zone_id: str, on: bool) -> None:
@@ -68,7 +67,6 @@ class ClimateGuard:
         if switched is None:
             return None
         if switched > now:
-            # The clock went backwards.
             switched = self._switched[zone_id] = now
         min_s = tun.climate_min_on_s if self.is_on(zone_id) else tun.climate_min_off_s
         return switched + timedelta(seconds=min_s)
@@ -89,7 +87,6 @@ class Confirm:
 
     def __init__(self) -> None:
         self._value: dict[str, bool] = {}
-        # Keys whose signal differs -> (since when, delay).
         self._changing: dict[str, tuple[datetime, timedelta]] = {}
 
     def update(self, key: str, raw: bool, now: datetime, delay_s: float) -> bool:
@@ -99,7 +96,7 @@ class Confirm:
             self._changing.pop(key, None)
             return value
         since, _ = self._changing.get(key, (now, None))
-        since = min(since, now)  # The clock may have gone backwards.
+        since = min(since, now)
         delay = timedelta(seconds=delay_s)
         if now - since >= delay:
             self._changing.pop(key, None)

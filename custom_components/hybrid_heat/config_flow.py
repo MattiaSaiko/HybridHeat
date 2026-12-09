@@ -89,9 +89,6 @@ MAIN_SCHEMA = vol.Schema(
             Platform.SENSOR, device_class="power"
         ),
         vol.Optional(CONF_BATTERY_INVERT, default=False): BooleanSelector(),
-        # Any sensor: the entity selector cannot filter by unit, and many
-        # battery levels in % have no device class. A unit other than % makes
-        # the level unusable at runtime.
         vol.Optional(CONF_BATTERY_SOC): _entities(Platform.SENSOR),
         vol.Optional(CONF_BOILER): _entities(Platform.SWITCH),
         vol.Optional(CONF_PRESENCE): _entities("person", multiple=True),
@@ -130,13 +127,9 @@ SCHEDULE_INTERNAL_SCHEMA = vol.Schema(
     }
 )
 
-# Not `vol.Required`: a missing entity must come back as a form error.
 SCHEDULE_EXTERNAL_SCHEMA = vol.Schema(
     {vol.Optional(CONF_SCHEDULE_ENTITY): _entities(["schedule", "calendar"])}
 )
-
-
-# --- main entry ------------------------------------------------------------
 
 
 def _sources_from_form(user_input: Mapping[str, Any]) -> dict[str, Any]:
@@ -181,7 +174,6 @@ class HybridHeatConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if self.hass.config.units.temperature_unit != UnitOfTemperature.CELSIUS:
-            # The engine works in °C; climates report the system unit.
             return self.async_abort(reason="unit_not_celsius")
         if user_input is not None:
             return self.async_create_entry(
@@ -197,16 +189,12 @@ class HybridHeatConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = _sources_from_form(user_input)
             if entry.update_listeners:
-                # Loaded: the entry's update listener reloads it on change.
                 return self.async_update_and_abort(entry, data=data)
             return self.async_update_reload_and_abort(entry, data=data)
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(MAIN_SCHEMA, entry.data),
         )
-
-
-# --- zone subentries -------------------------------------------------------
 
 
 def _zone_from_form(user_input: Mapping[str, Any]) -> dict[str, Any]:
@@ -385,7 +373,6 @@ class ZoneSubentryFlow(ConfigSubentryFlow):
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
         if entry.update_listeners:
-            # Loaded: the entry's update listener reloads it on change.
             return self.async_update_and_abort(
                 entry, subentry, title=title, data=self._zone
             )

@@ -26,7 +26,6 @@ from .engine.schedule import MAX_BANDS
 from .inputs import BandSettings, ZoneConfig, band_key
 
 HOUSE = "house"
-# Platform and unique id suffix of the entities of one comfort period.
 _BAND_ENTITIES = (
     (Platform.TIME, "start"),
     (Platform.TIME, "end"),

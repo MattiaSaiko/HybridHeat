@@ -16,10 +16,6 @@ from .inputs import ZoneConfig
 
 PARALLEL_UPDATES = 0
 
-# Boolean Tunables exposed as configuration switches; the key is the field.
-#   solar_never_boiler: disable the boiler deficit override while solar
-#     thermal is active.
-#   battery_surplus_enabled: count battery charging as photovoltaic surplus.
 TUNABLE_SWITCHES = ("solar_never_boiler", "battery_surplus_enabled")
 
 

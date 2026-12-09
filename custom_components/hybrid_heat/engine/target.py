@@ -34,8 +34,6 @@ def resolve_target(
     if not house.enabled:
         return TargetDecision(s.antifreeze_c, "disabled", False)
     if s.mode is Mode.OFF:
-        # The zone's devices are switched off; the antifreeze value is only
-        # what the zone reports as its target.
         return TargetDecision(s.antifreeze_c, "mode_off", False)
     if s.mode is Mode.ANTIFREEZE:
         return TargetDecision(s.antifreeze_c, "mode_antifreeze", False)
@@ -47,7 +45,6 @@ def resolve_target(
         return TargetDecision(s.comfort_c, "mode_comfort", True)
     if s.mode is Mode.ECO:
         return TargetDecision(s.eco_c, "mode_eco", False)
-    # From here on the mode is AUTO.
     if house.anyone_home is False:
         return TargetDecision(s.eco_c, "house_empty", False)
     if zone.schedule_on:

@@ -27,7 +27,6 @@ def resolve_phase(
         return Phase.MAINTENANCE
     gap = target.target_c - zone.temperature_c
     if prev == Phase.PREHEATING:
-        # An exit above the entry would change phase at every cycle.
         threshold = min(tun.preheat_exit_c, tun.preheat_enter_c)
     else:
         threshold = tun.preheat_enter_c

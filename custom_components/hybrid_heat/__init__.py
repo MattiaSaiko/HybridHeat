@@ -17,8 +17,6 @@ type HybridHeatConfigEntry = ConfigEntry[HybridHeatCoordinator]
 async def async_setup_entry(hass: HomeAssistant, entry: HybridHeatConfigEntry) -> bool:
     """Set up Hybrid Heat from a config entry."""
     if hass.config.units.temperature_unit != UnitOfTemperature.CELSIUS:
-        # The engine works in °C, but climate attributes and set_temperature
-        # use the system unit: refuse to run rather than misread them.
         raise ConfigEntryError(
             translation_domain=DOMAIN, translation_key="unit_not_celsius"
         )
@@ -26,7 +24,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: HybridHeatConfigEntry) -
     await coordinator.async_config_entry_first_refresh()
     coordinator.async_start()
     entry.runtime_data = coordinator
-    # Sources changed or a zone subentry added/changed/removed: start over.
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     async_register_house_device(hass, entry)
     async_remove_band_entities(hass, entry, coordinator.zones)

@@ -86,9 +86,6 @@ ZONE_VALUE_KEYS = ("comfort_c", "eco_c", "antifreeze_c")
 _TUNABLE_DEFAULTS = {f.name: f.default for f in fields(Tunables)}
 
 
-# --- configuration ---------------------------------------------------------
-
-
 def _as_tuple(value: Any) -> tuple[str, ...]:
     """Normalise an entity selector value (None, str or list) to a tuple."""
     if not value:
@@ -208,9 +205,6 @@ def watched_entity_ids(entry: ConfigEntry, zones: Iterable[ZoneConfig]) -> list[
     return list(dict.fromkeys(ids))
 
 
-# --- comfort periods -------------------------------------------------------
-
-
 @dataclass(frozen=True)
 class BandSettings:
     """One comfort period as the user edits it; it may be incomplete."""
@@ -318,9 +312,6 @@ def _band_from_dict(raw: Any) -> BandSettings:
     return BandSettings(**times, enabled=raw.get("enabled") is True)
 
 
-# --- user settings ---------------------------------------------------------
-
-
 def coerce_tunable(name: str, value: Any) -> float | bool:
     """Return `value` converted to the type of tunable `name`."""
     if name not in _TUNABLE_DEFAULTS:
@@ -355,7 +346,6 @@ class RuntimeSettings:
     zones: dict[str, ZoneSettings] = field(default_factory=dict)
     tunables: Tunables = field(default_factory=Tunables)
     minutes_per_c: dict[str, float] = field(default_factory=dict)
-    # Zones whose periods were changed from their entities.
     programs: dict[str, ProgramSettings] = field(default_factory=dict)
 
     def program_for(self, zone: ZoneConfig) -> ProgramSettings:
@@ -435,9 +425,6 @@ class RuntimeSettings:
         )
 
 
-# --- state readers ---------------------------------------------------------
-
-
 def _to_float(value: Any, default: float | None = None) -> float | None:
     try:
         number = float(value)
@@ -498,7 +485,6 @@ def _net_power_w(
         return max(0.0, plus) - max(0.0, minus)
     value = _power_w(hass, positive)
     if value is not None and invert:
-        # Only the sign is flipped: the opposite flow must stay negative.
         value = -value
     return value
 
@@ -672,8 +658,6 @@ def _schedule(
         return False, None
     if state.state == STATE_ON:
         return True, None
-    # While off, a `schedule` entity's next event is the next comfort start.
-    # Calendars do not expose it, so preheat is not available with them.
     next_event = _parse_datetime(state.attributes.get(_ATTR_NEXT_EVENT))
     if next_event is None:
         return False, None

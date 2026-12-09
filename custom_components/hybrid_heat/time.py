@@ -54,8 +54,6 @@ class BandTime(BandEntity, TimeEntity):
         return getattr(self.band, self._edge)
 
     async def async_set_value(self, value: time) -> None:
-        # Python callers may pass a time zone (every evaluation would fail on
-        # it) or microseconds (not read back from the Store).
         await self.async_set_band(
             **{self._edge: value.replace(tzinfo=None, microsecond=0)}
         )

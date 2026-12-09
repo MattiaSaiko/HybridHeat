@@ -34,9 +34,7 @@ class ZoneCommands:
     valve_setpoint_c: float | None
     climate_on: bool
     climate_setpoint_c: float | None
-    # The zone is off: switch its valves and climates off, and keep them off.
     devices_off: bool = False
-    # The zone's climates are in the user's hands: send them nothing.
     climate_free: bool = False
 
 
@@ -141,9 +139,7 @@ def plan_commands(
         if zone.has_valves:
             safety_net = target_c - tun.valve_safety_offset_c
             if preheating and zone.climate_available:
-                # The climate does the climbing: the radiator stays at eco.
                 safety_net = min(zone.settings.eco_c, safety_net)
-            # Never below the zone's antifreeze setpoint.
             valve_setpoint = max(safety_net, zone.settings.antifreeze_c)
         if zone.has_climate:
             climate_on = _climate_wanted(
@@ -156,7 +152,6 @@ def plan_commands(
     elif zone.has_valves:
         valve_setpoint = zone.settings.antifreeze_c
     elif zone.has_climate:
-        # No valves to keep the antifreeze: the climate does it instead.
         antifreeze_c = zone.settings.antifreeze_c
         climate_on = _climate_wanted(
             zone.temperature_c, antifreeze_c, climate_was_on, tun

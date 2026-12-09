@@ -21,7 +21,6 @@ from .inputs import ZoneConfig
 
 PARALLEL_UPDATES = 0
 
-# Values of EngineResult.active_source (engine/sources.py).
 ACTIVE_SOURCES = ["solar_thermal", "photovoltaic", "none"]
 
 

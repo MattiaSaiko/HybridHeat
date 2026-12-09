@@ -83,19 +83,15 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
             hass, STORAGE_VERSION, f"{STORAGE_KEY_PREFIX}.{entry.entry_id}"
         )
         self._engine: HybridHeatEngine | None = None
-        # False until the engine knows the boiler relay's real state.
         self._boiler_seeded = True
         self._unsubs: list[CALLBACK_TYPE] = []
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._last_phase: dict[str, Phase] = {}
         self._preheat_start: dict[str, tuple[datetime, float]] = {}
         self._commands = CommandMemory()
-        # Whether the last cycle ran enabled; None before the first cycle, so
-        # that starting disabled never counts as switching off.
         self._was_enabled: bool | None = None
         self._cycle_lock = asyncio.Lock()
 
-    # --- lifecycle ---------------------------------------------------------
 
     async def _async_setup(self) -> None:
         """Load the stored settings and create the engine (first refresh only)."""
@@ -121,8 +117,6 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
                     self.hass, entity_ids, self._async_on_state_change
                 )
             )
-        # A DataUpdateCoordinator only polls while it has listeners. This one
-        # controls the house, so it keeps polling even with no entity at all.
         self._unsubs.append(self.async_add_listener(self._keep_polling))
 
     async def async_shutdown(self) -> None:
@@ -132,8 +126,6 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
         setpoint and the climates and the boiler stay as they are, relying on
         the devices' own protection.
         """
-        # Set first (the base class sets it too): a refresh still in flight
-        # checks it and neither sends more commands nor re-arms a timer.
         self._shutdown_requested = True
         for unsub in self._unsubs:
             unsub()
@@ -161,7 +153,6 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
             self.hass, self.async_request_refresh(), f"{DOMAIN} state change"
         )
 
-    # --- evaluation --------------------------------------------------------
 
     def _boiler_state(self) -> State | None:
         """Return the boiler relay's state, None if missing or unusable."""
@@ -203,8 +194,6 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
             self._engine.seed_boiler(state.state == STATE_ON)
 
     async def _async_update_data(self) -> EngineResult:
-        # The commands change states, which may request a refresh while this
-        # one is still sending: the lock keeps evaluations and commands in order.
         async with self._cycle_lock:
             assert self._engine is not None
             now = dt_util.now()
@@ -216,13 +205,11 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
             await self._async_learn_preheat(zones, result, now)
             if self._shutdown_requested:
                 return result
-            # Timers first: they must be armed whatever happens to the commands.
             self._set_timer(_BOILER_TIMER, result.next_boiler_transition)
             self._set_timer(_WINDOW_TIMER, self._window_deadline(zones, now))
             self._set_timer(_ZONES_TIMER, result.next_zone_transition)
             was_enabled, self._was_enabled = self._was_enabled, house.enabled
             if not house.enabled:
-                # Hands off: only the switch-off itself sends commands, once.
                 if was_enabled:
                     await async_apply_all_off(
                         self.hass,
@@ -322,7 +309,6 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
         if changed:
             await self._async_save()
 
-    # --- user settings -----------------------------------------------------
 
     async def _async_save(self) -> None:
         await self._store.async_save(self.settings.as_dict())

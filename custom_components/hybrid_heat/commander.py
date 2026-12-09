@@ -50,14 +50,12 @@ from .inputs import ZoneConfig
 
 _LOGGER = logging.getLogger(__name__)
 
-# Upper bound for one service call; a hung device must not stall the cycle.
 SERVICE_TIMEOUT_S = 30.0
 
 _HA_DOMAIN = "homeassistant"
 _UNUSABLE = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
 _SAME_SETPOINT_C = 0.01
 _DEFAULT_STEP_C = 0.5
-# An identical command the device did not reflect is repeated after this.
 REPEAT_AFTER_S = 600.0
 
 type ServiceCallSpec = tuple[str, str, dict[str, Any]]
@@ -69,10 +67,8 @@ class CommandMemory:
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
-        # (entity, service) -> (data sent, observed state then, when).
         self._sent: dict[_CallKey, tuple[dict[str, Any], tuple[Any, ...], float]] = {}
         self._failing: set[_CallKey] = set()
-        # Valve -> the mode it was warned about.
         self._valves_warned: dict[str, str] = {}
         self._relay_warned = False
 
@@ -231,8 +227,6 @@ def _valve_calls(
     if state is None:
         return []
     calls: list[ServiceCallSpec] = []
-    # A valve switched off does not heat: leave it alone at antifreeze. One
-    # in auto follows its own program, whatever the setpoint.
     if state.state == HVACMode.OFF and is_antifreeze:
         return []
     if state.state == HVACMode.OFF or (
@@ -256,10 +250,6 @@ def _climate_calls(
     if state is None:
         return []
     if not commands.climate_on:
-        # Only the mode: some integrations power the unit on when they
-        # receive a temperature, so no set_temperature is ever sent here.
-        # Only `heat` (the one mode set here) is switched off: a unit
-        # cooling or in any other mode belongs to someone else.
         if state.state == HVACMode.HEAT:
             return [_set_hvac_mode(entity_id, HVACMode.OFF)]
         return []
