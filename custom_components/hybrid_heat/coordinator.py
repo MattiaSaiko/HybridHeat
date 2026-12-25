@@ -322,9 +322,14 @@ class HybridHeatCoordinator(DataUpdateCoordinator[EngineResult]):
             raise ValueError(f"Unknown zone: {zone_id}")
 
     async def async_set_enabled(self, enabled: bool) -> None:
-        """Turn the whole integration on or off (off = hands off)."""
+        """Turn the whole integration on or off (off = hands off).
+
+        It evaluates at once, skipping the refresh debouncer: a delayed
+        release would switch off what the user turned on in the meantime.
+        """
         self.settings.enabled = bool(enabled)
-        await self._async_settings_changed()
+        await self._async_save()
+        await self.async_refresh()
 
     async def async_set_mode(self, zone_id: str, mode: Mode | str) -> None:
         """Set the manual mode of a zone."""
