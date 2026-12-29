@@ -7,7 +7,7 @@
 
 # Hybrid Heat: smart zone heating for Home Assistant (TRV, heat pump, solar thermal, PV surplus)
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.2.0%2B-blue.svg)](https://www.home-assistant.io/)
 [![Release](https://img.shields.io/github/v/release/MattiaSaiko/HybridHeat)](https://github.com/MattiaSaiko/HybridHeat/releases)
 [![Validate](https://github.com/MattiaSaiko/HybridHeat/actions/workflows/validate.yml/badge.svg)](https://github.com/MattiaSaiko/HybridHeat/actions/workflows/validate.yml)
@@ -58,7 +58,7 @@ When both free sources are available, solar thermal wins if it is hot enough for
 
 ## Installation
 
-**With HACS:** open HACS, menu (⋮) → **Custom repositories**, add `https://github.com/MattiaSaiko/HybridHeat` as **Integration**, download **Hybrid Heat** and restart Home Assistant.
+**With HACS:** open HACS, search for **Hybrid Heat**, download it and restart Home Assistant.
 
 **Manually:** copy `custom_components/hybrid_heat` into your `config/custom_components` folder and restart.
 
